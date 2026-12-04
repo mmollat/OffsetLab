@@ -81,6 +81,8 @@ function getBaselineFromRow(row: FitmentRow, factoryBaseline?: FactoryBaselineRo
   const front = factoryBaseline?.front ?? "";
   const rear = factoryBaseline?.rear ?? "";
   const tire = factoryBaseline?.tire ?? "";
+  // Verified baselines can store a labeled pair or one size for both axles.
+  const axleTires = tire.trim().match(/^(.+?)\s+front\s*\/\s*(.+?)\s+rear$/i);
   const yearRange = factoryBaseline?.year_start
     ? factoryBaseline.year_end && factoryBaseline.year_end !== factoryBaseline.year_start
       ? `${factoryBaseline.year_start}-${factoryBaseline.year_end}`
@@ -97,8 +99,8 @@ function getBaselineFromRow(row: FitmentRow, factoryBaseline?: FactoryBaselineRo
     front,
     rear,
     tire,
-    frontTire: tire,
-    rearTire: tire,
+    frontTire: axleTires?.[1] ?? tire,
+    rearTire: axleTires?.[2] ?? tire,
     applicability,
     verified: factoryBaseline?.source_status === "verified",
     boltPattern: factoryBaseline?.bolt_pattern ?? row.bolt_pattern ?? "",
