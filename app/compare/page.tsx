@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { f90GuidePath, f90StylingCaveat, isF90M5, isF90StylingExample } from "../lib/f90FitmentEditorial";
 import FactoryGenerationSelect from "../components/FactoryGenerationSelect";
 import { useFactoryGeneration } from "../hooks/useFactoryGeneration";
 import { hasModel3FactoryChoices, model3FactoryBaseline, type FactoryGeneration } from "../lib/model3Factory";
@@ -171,6 +172,7 @@ export default function ComparePage() {
   const hasFactoryChoices = hasModel3FactoryChoices(make, safeModel, safeTrim);
   const baseline = trimData ? (hasFactoryChoices ? model3FactoryBaseline(trimData.baseline, factoryGeneration) : trimData.baseline) : null;
   const preset = trimData?.presets?.[style];
+  const f90StylingExample = isF90M5(make, safeModel) && isF90StylingExample(style);
   const resolvedPreset = useMemo(
     () =>
       resolveDisplayedFitment({
@@ -444,10 +446,10 @@ export default function ComparePage() {
 
             <div className="mt-6 rounded-[1.6rem] border border-red-500/20 bg-[linear-gradient(135deg,rgba(239,68,68,0.1),rgba(255,255,255,0.025))] p-6 md:p-8">
               <p className="text-xs font-bold uppercase tracking-[0.26em] text-red-300/70">
-                Offset Lab Verdict
+                {f90StylingExample ? "Styling Example" : "Offset Lab Verdict"}
               </p>
               <p className="mt-4 max-w-4xl text-lg leading-8 text-white/80 md:text-xl">
-                {current.verdict}
+                {f90StylingExample ? <>{f90StylingCaveat}{" "}<a className="underline" href={f90GuidePath}>See factory sizes and owner builds</a>.</> : current.verdict}
               </p>
             </div>
           </div>

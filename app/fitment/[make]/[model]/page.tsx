@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import F90OwnerFitment from "../../../components/F90OwnerFitment";
+import { f90Factory20, f90GuidePath, f90StylingCaveat, isF90StylingExample } from "../../../lib/f90FitmentEditorial";
 import { modelSlug } from "../../../data/fitment";
 import {
   getFitmentSeoPage,
@@ -42,7 +44,9 @@ export async function generateMetadata({ params }: PageParams): Promise<Metadata
 
   const primaryPreset = getPrimaryPreset(page);
   const title = `${page.makeName} ${page.modelName} Fitment Guide`;
-  const description = primaryPreset
+  const description = page.urlPath === f90GuidePath
+    ? "Verified BMW F90 M5 factory wheel and tire specs, plus sourced owner examples for flush and aggressive fitment."
+    : primaryPreset
     ? `${page.makeName} ${page.modelName} wheel and tire fitment recommendations, including ${primaryPreset.label.toLowerCase()} setup guidance and tire sizing from Offset Lab.`
     : `Wheel and tire fitment recommendations for ${page.makeName} ${page.modelName}.`;
 
@@ -69,11 +73,14 @@ export default async function FitmentSeoPage({ params }: PageParams) {
 
   const primaryPreset = getPrimaryPreset(page);
   const primaryTrim = page.trims[0];
+  const isF90 = page.urlPath === f90GuidePath;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "TechArticle",
     headline: `${page.makeName} ${page.modelName} Fitment Guide`,
-    description: primaryPreset
+    description: isF90
+      ? "BMW F90 M5 factory 20-inch wheel and tire specifications and documented owner examples."
+      : primaryPreset
       ? `${primaryPreset.label} fitment recommendation: ${primaryPreset.front} front and ${primaryPreset.rear} rear.`
       : `Fitment recommendations for ${page.makeName} ${page.modelName}.`,
     mainEntityOfPage: `${siteUrl}${page.urlPath}`,
@@ -110,8 +117,8 @@ export default async function FitmentSeoPage({ params }: PageParams) {
             {page.makeName} {page.modelName} Fitment Guide
           </h1>
           <p className="mt-6 max-w-3xl text-base leading-7 text-white/65 md:text-lg">
-            Wheel, tire, and stance recommendations for {page.makeName} {page.modelName},
-            built from Offset Lab fitment presets and factory baseline data.
+            {isF90 ? "Start with BMW’s factory sizing, then compare real-world owner builds and Offset Lab styling examples." :
+              `Wheel, tire, and stance recommendations for ${page.makeName} ${page.modelName}, built from Offset Lab fitment presets and factory baseline data.`}
           </p>
 
           {page.makeSlug === "toyota" && page.modelSlug === "5th-gen-4runner" ? (
@@ -121,7 +128,20 @@ export default async function FitmentSeoPage({ params }: PageParams) {
             </p>
           ) : null}
 
-          {primaryPreset && primaryTrim ? (
+          {isF90 ? (
+            <div className="mt-10 rounded-[1.5rem] border border-red-500/25 bg-red-500/[0.08] p-6">
+              <p className="text-xs font-black uppercase tracking-[0.22em] text-red-300">Verified factory setup</p>
+              <h2 className="mt-3 text-2xl font-black tracking-tight">BMW 20-inch 706M</h2>
+              <div className="mt-5 grid gap-4 md:grid-cols-2">
+                <SpecBlock label="Front" wheel={f90Factory20.front} tire={f90Factory20.frontTire} />
+                <SpecBlock label="Rear" wheel={f90Factory20.rear} tire={f90Factory20.rearTire} />
+              </div>
+              <p className="mt-5 text-sm leading-6 text-white/65">
+                Factory 20-inch option for the 2018 M5. The base factory 19-inch setup is listed below.
+                {" "}<a className="font-bold text-red-300 hover:underline" href={f90Factory20.source}>BMW wheel and tire sheet</a>
+              </p>
+            </div>
+          ) : primaryPreset && primaryTrim ? (
             <div className="mt-10 rounded-[1.5rem] border border-red-500/25 bg-red-500/[0.08] p-6">
               <p className="text-xs font-black uppercase tracking-[0.22em] text-red-300">
                 Popular setup
@@ -146,10 +166,11 @@ export default async function FitmentSeoPage({ params }: PageParams) {
 
       <section className="px-5 py-14 md:px-8 md:py-18">
         <div className="mx-auto max-w-5xl">
+          {isF90 && <F90OwnerFitment />}
           <div className="mb-7 flex flex-col justify-between gap-4 border-b border-white/10 pb-6 md:flex-row md:items-end">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.24em] text-red-400/75">
-                Recommendations
+                {isF90 ? "Factory specs and saved presets" : "Recommendations"}
               </p>
               <h2 className="mt-3 text-3xl font-black tracking-tight">
                 Trims and setup styles
@@ -199,7 +220,7 @@ export default async function FitmentSeoPage({ params }: PageParams) {
                       className="border-t border-white/10 pt-5"
                     >
                       <p className="text-[10px] font-black uppercase tracking-[0.18em] text-red-300">
-                        {preset.label}
+                        {isF90 && trim.trim === "M5" && preset.style === "oemplus" ? "Factory 20-inch option" : preset.label}
                       </p>
                       <p className="mt-4 text-sm font-bold text-white/80">Front: {preset.front}</p>
                       <p className="mt-1 text-sm font-bold text-white/80">Rear: {preset.rear}</p>
@@ -207,7 +228,9 @@ export default async function FitmentSeoPage({ params }: PageParams) {
                         Tires: {preset.frontTire}
                         {preset.rearTire !== preset.frontTire ? ` / ${preset.rearTire}` : ""}
                       </p>
-                      <p className="mt-3 text-xs leading-5 text-white/40">{preset.risk}</p>
+                      <p className="mt-3 text-xs leading-5 text-white/65">
+                        {isF90 && isF90StylingExample(preset.style) ? f90StylingCaveat : preset.risk}
+                      </p>
                     </div>
                   ))}
                 </div>

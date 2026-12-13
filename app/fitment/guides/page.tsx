@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getFitmentSeoPages } from "../../lib/getFitmentSeoPages";
 
+import { f90Factory20, f90GuidePath } from "../../lib/f90FitmentEditorial";
+
 export const revalidate = 86400;
 
 export const metadata: Metadata = {
@@ -81,7 +83,8 @@ export default async function FitmentGuidesPage() {
           {pages.length > 0 ? (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {pages.map((page) => {
-                const primarySetup = getPrimarySetup(page);
+                const isF90 = page.urlPath === f90GuidePath;
+                const primarySetup = isF90 ? f90Factory20 : getPrimarySetup(page);
                 const primaryTrim = page.trims[0];
 
                 return (
@@ -104,7 +107,7 @@ export default async function FitmentGuidesPage() {
                     {primarySetup && primaryTrim ? (
                       <div className="mt-6 border-t border-white/10 pt-5">
                         <p className="text-[10px] font-black uppercase tracking-[0.18em] text-white/35">
-                          Popular setup
+                          {isF90 ? "Verified factory 20-inch setup" : "Popular setup"}
                         </p>
                         <p className="mt-3 text-sm font-bold text-white/80">
                           {primarySetup.front}

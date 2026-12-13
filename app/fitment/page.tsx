@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import FactoryGenerationSelect from "../components/FactoryGenerationSelect";
 import { useFactoryGeneration } from "../hooks/useFactoryGeneration";
 import { hasModel3FactoryChoices, model3FactoryBaseline, model3ConfigurationHint, type FactoryGeneration } from "../lib/model3Factory";
+import { f90GuidePath, f90StylingCaveat, isF90M5, isF90StylingExample } from "../lib/f90FitmentEditorial";
 import GalleryCard from "../components/GalleryCard";
 import TrustStrip from "../components/TrustStrip";
 import SubmitBuildModal from "../components/SubmitBuildModal";
@@ -418,6 +419,7 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
     vehicleModels.find((item) => item.make === make && item.model === safeModel)?.display_name ??
     safeModel;
   const hasRecommendation = Boolean(make && safeModel && safeTrim && trimData && displayedFitment);
+  const f90StylingExample = isF90M5(make, safeModel) && isF90StylingExample(style);
   let compareHref = "/compare";
   let tunerHref = "/tuner";
 
@@ -652,7 +654,8 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
                       {selectedModelName} {safeTrim}
                     </h2>
                     <p className="mt-2 max-w-2xl text-sm leading-6 text-white/50">
-                      The verified OEM starting point for this model and trim. Compare the recommended setup below against these stock specifications.
+                      {f90StylingExample ? "Compare the styling example below against these verified factory specs." :
+                        "The verified OEM starting point for this model and trim. Compare the recommended setup below against these stock specifications."}
                     </p>
                     {baseline.applicability ? (
                       <p className="mt-2 text-sm font-semibold text-white/70">
@@ -675,7 +678,7 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
 
             <div className="flex flex-col gap-5 border-b border-white/10 pb-8 md:flex-row md:items-end md:justify-between">
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.25em] text-red-500">Your Recommended Setup</p>
+                <p className="text-xs font-black uppercase tracking-[0.25em] text-red-500">{f90StylingExample ? "Styling Example" : "Your Recommended Setup"}</p>
                 <h2 className="mt-3 text-3xl font-black tracking-[-0.03em] sm:text-5xl">
                   {displayedFitmentTitle}
                 </h2>
@@ -686,9 +689,15 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
                 </p>
               </div>
               <span className={`w-fit rounded-full border px-4 py-2 text-[10px] font-black uppercase tracking-[0.18em] ${riskPill(displayedFitment.risk)}`}>
-                {displayedFitment.daily >= 7 ? "Daily-Friendly" : "Performance-Focused"}
+                {f90StylingExample ? "Compatibility Unverified" : displayedFitment.daily >= 7 ? "Daily-Friendly" : "Performance-Focused"}
               </span>
             </div>
+
+            {f90StylingExample && (
+              <p className="mt-5 text-sm text-amber-200/80">
+                {f90StylingCaveat}{" "}<Link className="underline" href={f90GuidePath}>See factory sizes and owner builds</Link>.
+              </p>
+            )}
 
             <div className={`mt-8 grid gap-5 ${truckPlatform ? "" : "lg:grid-cols-2"}`}>
               <WheelRecommendation
@@ -746,7 +755,7 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
 
             <FitmentVisualHero
               title={displayedFitmentTitle}
-              subtitle={displayedFitment.subtitle}
+              subtitle={f90StylingExample ? f90StylingCaveat : displayedFitment.subtitle}
               frontWheel={displayedFitment.front}
               rearWheel={displayedFitment.rear}
               frontTire={displayedFitment.frontTire}
@@ -761,8 +770,8 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
             />
 
             <div className="mt-6 grid gap-5 lg:grid-cols-2">
-              <DetailCard title="Verdict" copy={displayedFitment.verdict} />
-              <DetailCard title="Alternate Setup" copy={displayedFitment.alternate} />
+              <DetailCard title={f90StylingExample ? "Compatibility" : "Verdict"} copy={f90StylingExample ? f90StylingCaveat : displayedFitment.verdict} />
+              {!f90StylingExample && <DetailCard title="Alternate Setup" copy={displayedFitment.alternate} />}
             </div>
 
             {displayedFitment.warnings.length > 0 ? (
