@@ -6,6 +6,8 @@ import FactoryGenerationSelect from "../components/FactoryGenerationSelect";
 import { useFactoryGeneration } from "../hooks/useFactoryGeneration";
 import { hasModel3FactoryChoices, model3FactoryBaseline, model3ConfigurationHint, type FactoryGeneration } from "../lib/model3Factory";
 import { f90GuidePath, f90StylingCaveat, isF90M5, isF90StylingExample } from "../lib/f90FitmentEditorial";
+import BmwFitmentWarning from "../components/BmwFitmentWarning";
+import { bmwXDriveFitmentWarnings } from "../lib/bmwFitmentWarnings";
 import GalleryCard from "../components/GalleryCard";
 import TrustStrip from "../components/TrustStrip";
 import SubmitBuildModal from "../components/SubmitBuildModal";
@@ -420,6 +422,7 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
     safeModel;
   const hasRecommendation = Boolean(make && safeModel && safeTrim && trimData && displayedFitment);
   const f90StylingExample = isF90M5(make, safeModel) && isF90StylingExample(style);
+  const bmwWarning = bmwXDriveFitmentWarnings(make, safeModel, safeTrim, displayedFitment);
   let compareHref = "/compare";
   let tunerHref = "/tuner";
 
@@ -678,7 +681,7 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
 
             <div className="flex flex-col gap-5 border-b border-white/10 pb-8 md:flex-row md:items-end md:justify-between">
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.25em] text-red-500">{f90StylingExample ? "Styling Example" : "Your Recommended Setup"}</p>
+                <p className="text-xs font-black uppercase tracking-[0.25em] text-red-500">{bmwWarning ? "Saved Preset" : f90StylingExample ? "Styling Example" : "Your Recommended Setup"}</p>
                 <h2 className="mt-3 text-3xl font-black tracking-[-0.03em] sm:text-5xl">
                   {displayedFitmentTitle}
                 </h2>
@@ -688,11 +691,12 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
                   <span className="px-2 text-white/20">/</span> {getStyleLabel(style, truckPlatform)}
                 </p>
               </div>
-              <span className={`w-fit rounded-full border px-4 py-2 text-[10px] font-black uppercase tracking-[0.18em] ${riskPill(displayedFitment.risk)}`}>
-                {f90StylingExample ? "Compatibility Unverified" : displayedFitment.daily >= 7 ? "Daily-Friendly" : "Performance-Focused"}
+              <span className={`w-fit rounded-full border px-4 py-2 text-[10px] font-black uppercase tracking-[0.18em] ${riskPill(bmwWarning ? "High" : displayedFitment.risk)}`}>
+                {bmwWarning?.label ?? (f90StylingExample ? "Compatibility Unverified" : displayedFitment.daily >= 7 ? "Daily-Friendly" : "Performance-Focused")}
               </span>
             </div>
 
+            {bmwWarning && <BmwFitmentWarning warning={bmwWarning} className="mt-5" />}
             {f90StylingExample && (
               <p className="mt-5 text-sm text-amber-200/80">
                 {f90StylingCaveat}{" "}<Link className="underline" href={f90GuidePath}>See factory sizes and owner builds</Link>.
@@ -706,7 +710,7 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
                 tire={displayedFitment.frontTire}
                 poke={displayedFitment.pokeFront}
                 inner={displayedFitment.innerFront}
-                risk={displayedFitment.risk}
+                risk={bmwWarning ? "See warning" : displayedFitment.risk}
               />
               {!truckPlatform ? <WheelRecommendation
                 axle="Rear"
@@ -714,7 +718,7 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
                 tire={displayedFitment.rearTire}
                 poke={displayedFitment.pokeRear}
                 inner={displayedFitment.innerRear}
-                risk={displayedFitment.risk}
+                risk={bmwWarning ? "See warning" : displayedFitment.risk}
               /> : null}
             </div>
 
@@ -747,7 +751,7 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
             </div>
           </section>
 
-          <section className="mx-auto max-w-7xl px-5 py-16 lg:px-8">
+          {!bmwWarning && <section className="mx-auto max-w-7xl px-5 py-16 lg:px-8">
             <div className="mb-7">
               <p className="text-xs font-black uppercase tracking-[0.25em] text-red-500">Visual Analysis</p>
               <h2 className="mt-3 text-3xl font-black tracking-[-0.03em]">See What the Numbers Mean.</h2>
@@ -782,7 +786,7 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
                 </div>
               </div>
             ) : null}
-          </section>
+          </section>}
 
           <section className="border-t border-white/10 bg-[#08080a]">
             <div className="mx-auto max-w-7xl px-5 py-16 lg:px-8">

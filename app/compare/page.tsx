@@ -5,6 +5,8 @@ import { f90GuidePath, f90StylingCaveat, isF90M5, isF90StylingExample } from "..
 import FactoryGenerationSelect from "../components/FactoryGenerationSelect";
 import { useFactoryGeneration } from "../hooks/useFactoryGeneration";
 import { hasModel3FactoryChoices, model3FactoryBaseline, type FactoryGeneration } from "../lib/model3Factory";
+import BmwFitmentWarning from "../components/BmwFitmentWarning";
+import { bmwXDriveFitmentWarnings } from "../lib/bmwFitmentWarnings";
 import CompareFitmentVisual from "../components/CompareFitmentVisual";
 import {
   MakeKey,
@@ -186,6 +188,7 @@ export default function ComparePage() {
     [preset, safeModel, make, style, fitmentContext]
   );
   const current = resolvedPreset && handoffSetup ? { ...resolvedPreset, ...handoffSetup } : resolvedPreset;
+  const bmwWarning = bmwXDriveFitmentWarnings(make, safeModel, safeTrim, current);
   const selectedModelLabel =
     vehicleModels.find(
       (vehicle) => vehicle.make === make && vehicle.model === safeModel
@@ -412,6 +415,7 @@ export default function ComparePage() {
 
             {hasFactoryChoices && <div className="mt-5"><FactoryGenerationSelect value={factoryGeneration} onChange={changeFactoryGeneration} /></div>}
             {baseline!.note && <p className="mt-5 text-sm text-amber-200/80">{baseline!.note}</p>}
+            {bmwWarning && <BmwFitmentWarning warning={bmwWarning} className="mt-5" />}
             <div className="mt-7 grid gap-5 xl:grid-cols-2">
               <FitmentTable
                 title="Factory Baseline"
@@ -444,14 +448,14 @@ export default function ComparePage() {
               </div>
             </div>
 
-            <div className="mt-6 rounded-[1.6rem] border border-red-500/20 bg-[linear-gradient(135deg,rgba(239,68,68,0.1),rgba(255,255,255,0.025))] p-6 md:p-8">
+            {!bmwWarning && <div className="mt-6 rounded-[1.6rem] border border-red-500/20 bg-[linear-gradient(135deg,rgba(239,68,68,0.1),rgba(255,255,255,0.025))] p-6 md:p-8">
               <p className="text-xs font-bold uppercase tracking-[0.26em] text-red-300/70">
                 {f90StylingExample ? "Styling Example" : "Offset Lab Verdict"}
               </p>
               <p className="mt-4 max-w-4xl text-lg leading-8 text-white/80 md:text-xl">
                 {f90StylingExample ? <>{f90StylingCaveat}{" "}<a className="underline" href={f90GuidePath}>See factory sizes and owner builds</a>.</> : current.verdict}
               </p>
-            </div>
+            </div>}
           </div>
         </section>
       ) : (

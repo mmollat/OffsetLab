@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import BmwFitmentWarning from "../../../components/BmwFitmentWarning";
+import { bmwXDriveFitmentWarnings } from "../../../lib/bmwFitmentWarnings";
 import F90OwnerFitment from "../../../components/F90OwnerFitment";
 import { f90Factory20, f90GuidePath, f90StylingCaveat, isF90StylingExample } from "../../../lib/f90FitmentEditorial";
 import { modelSlug } from "../../../data/fitment";
@@ -74,12 +76,15 @@ export default async function FitmentSeoPage({ params }: PageParams) {
   const primaryPreset = getPrimaryPreset(page);
   const primaryTrim = page.trims[0];
   const isF90 = page.urlPath === f90GuidePath;
+  const isG82 = page.urlPath === "/fitment/bmw/g82-m4";
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "TechArticle",
     headline: `${page.makeName} ${page.modelName} Fitment Guide`,
     description: isF90
       ? "BMW F90 M5 factory 20-inch wheel and tire specifications and documented owner examples."
+      : isG82
+      ? "BMW G82 M4 factory sizes and fitment examples, with separate RWD and xDrive guidance."
       : primaryPreset
       ? `${primaryPreset.label} fitment recommendation: ${primaryPreset.front} front and ${primaryPreset.rear} rear.`
       : `Fitment recommendations for ${page.makeName} ${page.modelName}.`,
@@ -144,7 +149,7 @@ export default async function FitmentSeoPage({ params }: PageParams) {
           ) : primaryPreset && primaryTrim ? (
             <div className="mt-10 rounded-[1.5rem] border border-red-500/25 bg-red-500/[0.08] p-6">
               <p className="text-xs font-black uppercase tracking-[0.22em] text-red-300">
-                Popular setup
+                {isG82 ? "RWD styling example" : "Popular setup"}
               </p>
               <h2 className="mt-3 text-2xl font-black tracking-tight">
                 {primaryPreset.label} fitment
@@ -153,6 +158,7 @@ export default async function FitmentSeoPage({ params }: PageParams) {
                 <SpecBlock label="Front" wheel={primaryPreset.front} tire={primaryPreset.frontTire} />
                 <SpecBlock label="Rear" wheel={primaryPreset.rear} tire={primaryPreset.rearTire} />
               </div>
+              {isG82 && <p className="mt-5 text-sm text-amber-100">This tire pair is not recommended for xDrive. See the Competition xDrive section below.</p>}
               {primaryTrim.baselineVerified ? (
                 <p className="mt-5 text-sm leading-6 text-white/55">
                   Factory baseline for {primaryTrim.trim}: {primaryTrim.baselineFront}
@@ -214,25 +220,30 @@ export default async function FitmentSeoPage({ params }: PageParams) {
                 </div>
 
                 <div className="mt-6 grid gap-4 md:grid-cols-3">
-                  {trim.presets.map((preset) => (
-                    <div
-                      key={`${trim.trim}-${preset.style}`}
-                      className="border-t border-white/10 pt-5"
-                    >
-                      <p className="text-[10px] font-black uppercase tracking-[0.18em] text-red-300">
-                        {isF90 && trim.trim === "M5" && preset.style === "oemplus" ? "Factory 20-inch option" : preset.label}
-                      </p>
-                      <p className="mt-4 text-sm font-bold text-white/80">Front: {preset.front}</p>
-                      <p className="mt-1 text-sm font-bold text-white/80">Rear: {preset.rear}</p>
-                      <p className="mt-3 text-xs leading-5 text-white/45">
-                        Tires: {preset.frontTire}
-                        {preset.rearTire !== preset.frontTire ? ` / ${preset.rearTire}` : ""}
-                      </p>
-                      <p className="mt-3 text-xs leading-5 text-white/65">
-                        {isF90 && isF90StylingExample(preset.style) ? f90StylingCaveat : preset.risk}
-                      </p>
-                    </div>
-                  ))}
+                  {trim.presets.map((preset) => {
+                    const warning = bmwXDriveFitmentWarnings(page.makeName, page.modelKey, trim.trim, preset);
+                    return (
+                      <div
+                        key={`${trim.trim}-${preset.style}`}
+                        className="border-t border-white/10 pt-5"
+                      >
+                        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-red-300">
+                          {isF90 && trim.trim === "M5" && preset.style === "oemplus" ? "Factory 20-inch option" : preset.label}
+                        </p>
+                        <p className="mt-4 text-sm font-bold text-white/80">Front: {preset.front}</p>
+                        <p className="mt-1 text-sm font-bold text-white/80">Rear: {preset.rear}</p>
+                        <p className="mt-3 text-xs leading-5 text-white/45">
+                          Tires: {preset.frontTire}
+                          {preset.rearTire !== preset.frontTire ? ` / ${preset.rearTire}` : ""}
+                        </p>
+                        {warning ? <BmwFitmentWarning warning={warning} className="mt-3" /> : (
+                          <p className="mt-3 text-xs leading-5 text-white/65">
+                            {isF90 && isF90StylingExample(preset.style) ? f90StylingCaveat : preset.risk}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </article>
             ))}
