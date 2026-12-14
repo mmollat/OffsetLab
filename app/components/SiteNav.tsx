@@ -12,6 +12,7 @@ const navigation: ReadonlyArray<{ href: Route; label: string }> = [
   { href: "/torque", label: "Torque Hub" },
   { href: "/compare", label: "Compare" },
   { href: "/gallery", label: "Gallery" },
+  { href: "/garage", label: "My Garage" },
 ] as const;
 
 export default function SiteNav() {
@@ -94,7 +95,7 @@ export default function SiteNav() {
 
       <div
         id="mobile-navigation"
-        className={`fixed inset-x-0 top-16 z-40 h-[calc(100dvh-4rem)] border-t border-white/10 bg-[#050506] transition duration-200 md:hidden ${
+        className={`fixed inset-x-0 top-16 z-40 h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-[#050506] transition duration-200 md:hidden ${
           menuOpen
             ? "visible translate-y-0 opacity-100"
             : "invisible -translate-y-3 opacity-0"

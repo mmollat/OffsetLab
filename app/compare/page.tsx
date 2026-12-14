@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { clearCompareDraft, saveCompareDraft } from "../garage/garageData";
 import { f90GuidePath, f90StylingCaveat, isF90M5, isF90StylingExample } from "../lib/f90FitmentEditorial";
 import FactoryGenerationSelect from "../components/FactoryGenerationSelect";
 import { useFactoryGeneration } from "../hooks/useFactoryGeneration";
@@ -411,6 +412,13 @@ export default function ComparePage() {
               className="mt-4 inline-flex text-sm font-bold text-white/55 transition hover:text-red-400"
             >
               &lt;- Back to Fitment
+            </a>
+
+            <a href="/garage" onClick={() => {
+              if (!saveCompareDraft({make, model: safeModel, trim: safeTrim, front: current.front, rear: current.rear,
+                front_tire: current.frontTire, rear_tire: current.rearTire})) clearCompareDraft();
+            }} className="ml-4 inline-flex rounded-lg border border-red-400/50 px-3 py-2 text-sm font-bold text-red-200 hover:bg-red-500/10">
+              Save to My Garage
             </a>
 
             {hasFactoryChoices && <div className="mt-5"><FactoryGenerationSelect value={factoryGeneration} onChange={changeFactoryGeneration} /></div>}

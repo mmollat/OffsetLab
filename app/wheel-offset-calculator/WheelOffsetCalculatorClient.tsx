@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { takeCalculatorSetup } from "../garage/garageData";
 import { compareWheelFitment } from "../lib/compareMath";
 
 const examples = [
@@ -41,6 +42,17 @@ export default function WheelOffsetCalculatorClient() {
   const [stockOffset, setStockOffset] = useState("35");
   const [newWidth, setNewWidth] = useState("9.5");
   const [newOffset, setNewOffset] = useState("25");
+
+  const [prefilled, setPrefilled] = useState(false);
+  useEffect(() => {
+    const setup = takeCalculatorSetup();
+    if (!setup) return;
+    setStockWidth(setup.width);
+    setStockOffset(setup.offset);
+    setNewWidth(setup.width);
+    setNewOffset(setup.offset);
+    setPrefilled(true);
+  }, []);
 
   const result = useMemo(() => {
     const oemWidth = parseNumber(stockWidth);
@@ -83,6 +95,7 @@ export default function WheelOffsetCalculatorClient() {
               key={example.label}
               type="button"
               onClick={() => {
+                setPrefilled(false);
                 setStockWidth(example.stockWidth);
                 setStockOffset(example.stockOffset);
                 setNewWidth(example.newWidth);
@@ -96,6 +109,7 @@ export default function WheelOffsetCalculatorClient() {
         </div>
       </div>
 
+      {prefilled && <p role="status" className="mt-4 text-sm text-red-200">Current wheel loaded from My Garage. Enter the wheel you want to compare.</p>}
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         <WheelInputs
           title="Current wheel"
