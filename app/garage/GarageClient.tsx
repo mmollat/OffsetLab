@@ -331,9 +331,14 @@ export default function GarageClient() {
           const compare = new URLSearchParams({make:car.make,model:car.model,trim:car.trim});
           if (hasModel3FactoryChoices(car.make,car.model,car.trim) && car.model_year >= 2017) compare.set("factoryGeneration",car.model_year <= 2023 ? "2017-2023" : "2024-plus");
           return <article key={car.id} className={panel+" bg-gradient-to-br from-[#1d1e24] to-[#111216]"}>
-            <div className={tags+" text-white/60"}>{car.model_year} · {car.make}</div>
-            <h3 className="mt-1 text-2xl font-black tracking-tight">{car.nickname || modelLabel}</h3>
-            <p className="text-sm text-white/60">{car.nickname ? modelLabel+" · " : ""}{trimLabel}</p>
+            <div className="flex min-h-14 items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className={tags+" text-white/60"}>{car.model_year} · {car.make}</div>
+                <h3 className="mt-1 break-words text-2xl font-black tracking-tight">{car.nickname || modelLabel}</h3>
+                <p className="text-sm text-white/60">{car.nickname ? modelLabel+" · " : ""}{trimLabel}</p>
+              </div>
+              <VehicleSilhouette make={car.make} model={modelLabel} />
+            </div>
             <div className="my-3 grid grid-cols-2 gap-3 border-t border-white/15 pt-3 text-sm">
               {[["Front",car.front,car.front_tire],["Rear",car.rear,car.rear_tire]].map(([label,wheel,tire])=><div key={label}><div className={tags+" text-white/55"}>{label}</div><strong className="mt-1 block break-words">{wheel||"Not added yet"}</strong>{tire&&<span className="break-words text-xs text-white/60">{tire}</span>}</div>)}
             </div>
@@ -356,6 +361,23 @@ export default function GarageClient() {
       <p className="mt-5 text-xs text-white/55">Fitment, Compare, and Torque Hub stay open without signing in.</p>
     </div>
   </main>;
+}
+
+function VehicleSilhouette({ make, model }: { make: string; model: string }) {
+  const truck = /4\s*runner/i.test(model);
+  const model3 = /^tesla$/i.test(make) && /model\s*3/i.test(model);
+  const body = truck
+    ? "M4 31V17L17 12 30 7H76l15 12 22 4 7 5v8h-15l-4-9H88l-5 9H43l-4-9H25l-4 9H5Z"
+    : model3
+    ? "M3 29 12 22 34 17 49 9Q64 5 80 10L98 19 112 23 120 29 120 34 110 35H98l-5-7H81l-4 7H43l-4-7H27l-5 7H6z"
+    : "M5 27 16 21 34 19 44 12h36l13 10 20 3 6 5v6h-13l-4-8H85l-4 8H42l-4-8H23l-4 8H5z";
+  const window = truck ? "m19 15 14-7h42l13 11H16Z" : model3 ? "m36 18 15-8q15-4 28 1l14 8Z" : "m39 19 7-6h33l9 8Z";
+  return <svg aria-hidden="true" className="h-10 w-[88px] shrink-0 text-slate-400/65 sm:w-[118px]" viewBox="0 0 124 45">
+    <path d={body} fill="currentColor" fillOpacity=".25" stroke="currentColor" strokeWidth="1.5" />
+    <path d={window} fill="#121318" stroke="currentColor" strokeWidth="1" />
+    <circle cx={truck ? 32 : 31} cy="35" r="7" fill="#191a20" stroke="currentColor" />
+    <circle cx={truck ? 95 : model3 ? 88 : 93} cy="35" r="7" fill="#191a20" stroke="currentColor" />
+  </svg>;
 }
 
 function Label({ name, children }: { name: string; children: ReactNode }) {
