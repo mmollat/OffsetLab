@@ -16,6 +16,21 @@ const field = "mt-1.5 w-full rounded-lg border border-white/15 bg-[#191a20] px-3
 const primary = "rounded-lg border border-red-400/70 bg-[#d7332b] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#bc2d24] disabled:opacity-50";
 const secondary = "rounded-lg border border-white/20 px-3 py-2 text-sm font-semibold text-white/85 transition hover:border-white/50";
 type GarageProfile = { full_name: string; email_updates: boolean };
+type Axle = "front" | "rear";
+type WheelParts = { diameter: string; width: string; offset: string; legacy?: string };
+function splitWheel(value: string): WheelParts {
+  const parsed = garageWheelDimensions(value);
+  const diameter = value.trim().match(/^([0-9]{2})\s*[x×]/i)?.[1];
+  return parsed && diameter ? { diameter, ...parsed } : { diameter: "", width: "", offset: "", ...(value.trim() ? { legacy: value } : {}) };
+}
+function joinWheel(parts: WheelParts): string | null {
+  if (parts.legacy !== undefined) return parts.legacy.trim();
+  const {diameter,width,offset} = parts;
+  if (![diameter,width,offset].some(Boolean)) return "";
+  if (![diameter,width,offset].every(Boolean)) return null;
+  const result = `${diameter}x${width} ET${offset}`;
+  return Number(diameter) >= 10 && Number(diameter) <= 40 && garageWheelDimensions(result) ? result : null;
+}
 const columns = "id,model_year,make,model,trim,nickname,front,rear,front_tire,rear_tire";
 
 export default function GarageClient() {
@@ -35,7 +50,8 @@ export default function GarageClient() {
   const [saved, setSaved] = useState("");
   const [edit, setEdit] = useState<{ id?: string; input: VehicleDraft } | null>(null);
   const [offerDraft, setOfferDraft] = useState(false);
-  const [showSpecs, setShowSpecs] = useState(false);
+  const [wheelParts, setWheelParts] = useState<Record<Axle, WheelParts>>({front:splitWheel(""),rear:splitWheel("")});
+  const wheelArea = useRef<HTMLElement>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const userRef = useRef<string | null>(null);
   const suggestedName = useRef("");
@@ -150,7 +166,7 @@ export default function GarageClient() {
 
   function start(input: VehicleDraft = emptyVehicle, id?: string) {
     setMessage(""); setSaved(""); setConfirmRemove(null);
-    setShowSpecs(Boolean(input.front || input.rear || input.front_tire || input.rear_tire));
+    setWheelParts({front:splitWheel(input.front),rear:splitWheel(input.rear)});
     setEdit({ id, input });
   }
 
@@ -172,7 +188,12 @@ export default function GarageClient() {
     if (!input.make || !input.model || !input.trim || !Number.isInteger(model_year) || model_year < 1900 || model_year > 2100) {
       setMessage("Choose a valid model year, make, model and trim."); return;
     }
-    const record = { ...input, model_year };
+    const front=joinWheel(wheelParts.front), rear=joinWheel(wheelParts.rear);
+    if (front===null || rear===null) {
+      setMessage(`Enter diameter, width, and offset for the ${front===null?"front":"rear"} wheels, or leave all three blank.`);
+      return;
+    }
+    const record = { ...input, front, rear, model_year };
     const active = userId;
     setBusy(true); setMessage(""); setSaved("");
     try {
@@ -263,10 +284,35 @@ export default function GarageClient() {
           {choice("Trim","trim",trimChoices.map(t=>[t.trim,t.display_name??t.trim]),!knownModel)}
           <Label name="Nickname (optional)"><input maxLength={60} className={field} value={input.nickname} onChange={(e)=>change("nickname",e.target.value)} /></Label>
           {catalogState === "loading" && <p role="status" className="text-sm text-white/60">Loading the vehicle catalog…</p>}
-          <button className={secondary} type="button" aria-expanded={showSpecs} onClick={()=>setShowSpecs(!showSpecs)}>{showSpecs ? "Hide wheel setup" : "Add wheel setup (optional)"}</button>
-          {showSpecs && <div className="grid gap-3 sm:grid-cols-2">
-            {([["Front wheel","front","20 × 9 ET26"],["Rear wheel","rear","20 × 10.5 ET38"],["Front tire","front_tire","245/35R20"],["Rear tire","rear_tire","285/30R20"]] as const).map(([label,key,placeholder])=><Label name={label} key={key}><input placeholder={placeholder} maxLength={60} className={field} value={input[key]} onChange={(e)=>change(key,e.target.value)} /></Label>)}
-          </div>}
+          <section ref={wheelArea} tabIndex={-1} aria-labelledby="wheel-setup" className="space-y-3 scroll-mt-24">
+            <div>
+              <h2 id="wheel-setup" className="text-lg font-bold">Wheel &amp; tire setup <span className="text-xs font-normal text-white/55">(optional)</span></h2>
+              <p className="text-xs text-white/65">Enter what’s on the car now, or leave these blank and add them later.</p>
+            </div>
+            {(["front","rear"] as const).map((axle)=>{
+              const name=axle==="front"?"Front":"Rear";
+              const spec=wheelParts[axle];
+              const tireKey=`${axle}_tire` as const;
+              return <fieldset key={axle} className="space-y-3 rounded-xl border border-white/15 px-3 pb-3">
+                <legend className="px-1 text-sm font-bold">{name} wheels &amp; tires</legend>
+                {axle==="rear" && (joinWheel(wheelParts.front)||input.front_tire) && <button type="button" className={secondary} onClick={()=>{
+                  setWheelParts(prev=>({...prev,rear:{...prev.front}}));
+                  change("rear_tire",input.front_tire);
+                }}>Copy front setup to rear</button>}
+                {spec.legacy!==undefined ? <div className="space-y-2">
+                  <Label name={`${name} wheel (saved format)`}><input maxLength={60} className={field} value={spec.legacy} onChange={(e)=>setWheelParts(prev=>({...prev,[axle]:{...prev[axle],legacy:e.target.value}}))}/></Label>
+                  <button type="button" className={secondary} onClick={()=>setWheelParts(prev=>({...prev,[axle]:splitWheel("")}))}>Enter wheel dimensions instead</button>
+                </div> : <>
+                  <div className="grid grid-cols-3 gap-2">
+                    {([["Diameter (in)","diameter","1","10","40"],["Width (in)","width","any","3","25"],["Offset (mm)","offset","1","-200","200"]] as const).map(([label,key,step,min,max])=><Label name={label} key={key}><input aria-label={`${name} ${label}`} type="number" step={step} min={min} max={max} className={field} value={spec[key]} onChange={e=>setWheelParts(prev=>({...prev,[axle]:{...prev[axle],[key]:e.target.value}}))}/></Label>)}
+                  </div>
+                  <p className="text-xs text-white/55">Example: 20 × 9 ET+26 means diameter 20, width 9, offset 26.</p>
+                </>}
+                <Label name={`${name} tire size`}><input maxLength={60} className={field} value={input[tireKey]} onChange={(e)=>change(tireKey,e.target.value)} /></Label>
+                <p className="text-xs text-white/55">Example: 245/35R20</p>
+              </fieldset>;
+            })}
+          </section>
           <p className="text-xs text-white/60">Only your account can see these saved vehicles.</p>
           <button className={primary+" w-full"} disabled={catalogState === "loading"}>{busy ? "Saving…" : "Save vehicle"}</button>
         </fieldset>
@@ -291,7 +337,12 @@ export default function GarageClient() {
               {([["front",car.front],["rear",car.rear]] as const).filter(([,spec])=>garageWheelDimensions(spec)).map(([axle,spec])=><a key={axle} className={secondary} href="/wheel-offset-calculator#wheel-offset-tool" onClick={(e)=>{if (!prepareCalculator(spec)) {e.preventDefault();setMessage("Couldn’t hand off your wheel. You can enter it directly in the calculator.");}}}>Compare {axle} wheel</a>)}
               <Link href={("/compare?"+compare) as Route} className={secondary}>Factory Compare</Link>
               <Link href="/torque" className={secondary}>Torque Hub</Link>
-              <button type="button" className={secondary} disabled={busy} onClick={()=>{const {id,model_year,...rest}=car;start({ ...rest, model_year:String(model_year) },id);}}>Edit</button>
+              <button type="button" className={primary} disabled={busy} onClick={()=>{
+                const {id,model_year,...rest}=car;
+                start({ ...rest, model_year:String(model_year) },id);
+                requestAnimationFrame(()=>{wheelArea.current?.scrollIntoView({block:"start"});wheelArea.current?.focus({preventScroll:true});});
+              }}>{car.front||car.rear||car.front_tire||car.rear_tire?"Edit wheel setup":"Add wheel setup"}</button>
+              <button type="button" className={secondary} disabled={busy} onClick={()=>{const {id,model_year,...rest}=car;start({ ...rest, model_year:String(model_year) },id);}}>Edit vehicle</button>
               <button type="button" className={secondary} disabled={busy} onClick={()=>setConfirmRemove(car.id)}>Remove</button>
             </div>
             {confirmRemove === car.id && <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/15 pt-3"><p className="text-sm">Remove this vehicle and its saved setup?</p><button type="button" disabled={busy} onClick={()=>remove(car.id)} className={primary}>Remove vehicle</button><button type="button" disabled={busy} onClick={()=>setConfirmRemove(null)} className={secondary}>Keep it</button></div>}
