@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ModelKey, modelSlug } from "../data/fitment";
+import { getTorqueRangeOverride, type TorqueRangeOverride } from "../lib/torqueRangeOverrides";
 import { supabase } from "../lib/supabase";
 import { getVehicleModels, VehicleModel } from "../lib/getVehicleModels";
 import { getVehicleTrims, VehicleTrim } from "../lib/getVehicleTrims";
@@ -50,6 +51,7 @@ type Spec = {
   source_url: string | null;
   source_note: string | null;
   source_checked_at: string | null;
+  range?: TorqueRangeOverride;
 };
 
 export type VerifiedTorqueLink = {
@@ -345,7 +347,27 @@ export default function TorqueLookupClient({
       return;
     }
 
-    setSpecs(data || []);
+    const generation = torqueGenerations.find(({ id }) => id === generationId);
+    const model = torqueModels.find(({ id }) => id === generation?.model_id);
+    const make = torqueMakes.find(({ id }) => id === model?.make_id);
+    const category = categories.find(({ id }) => id === categoryId);
+    setSpecs(((data || []) as Spec[]).map((spec) => {
+      const range = getTorqueRangeOverride(make?.slug, generation?.slug, category?.slug, spec.fastener);
+      if (!range) return spec;
+      return {
+        ...spec,
+        range,
+        torque_ft_lb: null,
+        torque_nm: null,
+        angle_degrees: null,
+        notes: null,
+        source_status: "verified",
+        source_name: range.sourceName,
+        source_note: range.sourceNote,
+        source_url: null,
+        source_checked_at: range.checkedAt,
+      };
+    }));
     setLoadingSpecs(false);
   }
 
@@ -721,9 +743,9 @@ export default function TorqueLookupClient({
                     </div>
 
                     <div className="mt-7 border-y border-white/10 py-5">
-                      {spec.torque_ft_lb !== null ? (
-                        <div className="text-5xl font-black tracking-[-0.04em]">
-                          {spec.torque_ft_lb}
+                      {spec.range || spec.torque_ft_lb !== null ? (
+                        <div className={`${spec.range ? "text-4xl" : "text-5xl"} font-black tracking-[-0.04em]`}>
+                          {spec.range?.ftLb ?? spec.torque_ft_lb}
                           <span className="ml-2 text-base font-bold tracking-normal text-white/40">
                             ft-lb
                           </span>
@@ -734,9 +756,9 @@ export default function TorqueLookupClient({
                         </div>
                       )}
 
-                      {spec.torque_nm !== null ? (
+                      {spec.range || spec.torque_nm !== null ? (
                         <div className="mt-2 text-sm font-semibold text-white/40">
-                          {spec.torque_nm} Nm
+                          {spec.range?.nm ?? spec.torque_nm} Nm
                         </div>
                       ) : null}
 
@@ -747,6 +769,9 @@ export default function TorqueLookupClient({
                       ) : null}
                     </div>
 
+                    {spec.range ? (
+                      <p className="mt-5 text-sm text-white/60">{spec.range.scope}</p>
+                    ) : null}
                     {spec.notes ? (
                       <p className="mt-5 text-sm leading-6 text-white/45">
                         {spec.notes}
@@ -782,7 +807,15 @@ export default function TorqueLookupClient({
                           </p>
                         ) : null}
 
-                        {sourceUrlAvailable ? (
+                        {spec.range ? (
+                          <div className="mt-4 flex flex-wrap gap-3">
+                            {spec.range.sources.map(({ label, url }) => (
+                              <a key={url} href={url} target="_blank" rel="noreferrer" className="text-xs font-bold text-red-400 hover:text-red-300">
+                                {label}
+                              </a>
+                            ))}
+                          </div>
+                        ) : sourceUrlAvailable ? (
                           <a
                             href={spec.source_url!}
                             target="_blank"

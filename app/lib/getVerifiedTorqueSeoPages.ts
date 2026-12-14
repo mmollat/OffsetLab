@@ -1,5 +1,7 @@
 import { isSupabaseConfigured, supabase } from "./supabase";
 
+import { getTorqueRangeOverride, type TorqueRangeOverride } from "./torqueRangeOverrides";
+
 export type VerifiedTorqueSeoSpec = {
   id: string;
   categoryName: string;
@@ -15,6 +17,7 @@ export type VerifiedTorqueSeoSpec = {
   sourceUrl: string | null;
   sourceNote: string | null;
   sourceCheckedAt: string | null;
+  range?: TorqueRangeOverride;
 };
 
 export type VerifiedTorqueSeoPage = {
@@ -128,21 +131,23 @@ export async function getVerifiedTorqueSeoPages(): Promise<VerifiedTorqueSeoPage
         specs: [],
       };
 
+    const range = getTorqueRangeOverride(make.slug, generation.slug, row.torque_categories.slug, row.fastener);
     page.specs.push({
       id: row.id,
       categoryName: row.torque_categories.name,
       categorySlug: row.torque_categories.slug,
       component: row.component,
       fastener: row.fastener,
-      torqueFtLb: row.torque_ft_lb,
-      torqueNm: row.torque_nm,
-      angleDegrees: row.angle_degrees,
-      notes: row.notes,
+      torqueFtLb: range ? null : row.torque_ft_lb,
+      torqueNm: range ? null : row.torque_nm,
+      angleDegrees: range ? null : row.angle_degrees,
+      notes: range ? null : row.notes,
       warning: row.warning,
-      sourceName: row.source_name,
-      sourceUrl: row.source_url,
-      sourceNote: row.source_note,
-      sourceCheckedAt: row.source_checked_at,
+      ...(range ? { range } : {}),
+      sourceName: range?.sourceName ?? row.source_name,
+      sourceUrl: range ? null : row.source_url,
+      sourceNote: range?.sourceNote ?? row.source_note,
+      sourceCheckedAt: range?.checkedAt ?? row.source_checked_at,
     });
 
     pages.set(key, page);

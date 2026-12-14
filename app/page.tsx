@@ -1,3 +1,4 @@
+import { formatTorqueRange } from "./lib/torqueRangeOverrides";
 import Link from "next/link";
 import type { Route } from "next";
 import { FitmentSeoPage, getFitmentSeoPages } from "./lib/getFitmentSeoPages";
@@ -76,7 +77,9 @@ function formatTorquePageCard(page: VerifiedTorqueSeoPage) {
 
   return {
     title: `${page.makeName} ${page.generationName} ${primarySpec?.fastener ?? "torque"}`,
-    spec: [ftLb, nm].filter(Boolean).join(" / ") || "Verified spec",
+    spec: primarySpec?.range
+      ? formatTorqueRange(primarySpec.range)
+      : [ftLb, nm].filter(Boolean).join(" / ") || "Verified spec",
     href: page.urlPath,
   };
 }

@@ -1,3 +1,4 @@
+import { formatTorqueRange } from "../../../lib/torqueRangeOverrides";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -19,6 +20,7 @@ type PageParams = {
 };
 
 function formatTorque(spec: VerifiedTorqueSeoSpec) {
+  if (spec.range) return `${formatTorqueRange(spec.range)} (${spec.range.scope})`;
   if (spec.torqueFtLb === null && spec.torqueNm === null) return "Torque pending";
 
   const ftLb = spec.torqueFtLb !== null ? `${spec.torqueFtLb} ft-lb` : null;
@@ -140,16 +142,19 @@ export default async function TorqueSeoPage({ params }: PageParams) {
               <h2 className="mt-3 text-2xl font-black tracking-tight">
                 {primarySpec.fastener}
               </h2>
-              <p className="mt-4 text-5xl font-black tracking-[-0.04em]">
-                {primarySpec.torqueFtLb ?? "-"}
+              <p className={`mt-4 ${primarySpec.range ? "text-4xl sm:text-5xl" : "text-5xl"} font-black tracking-[-0.04em]`}>
+                {primarySpec.range?.ftLb ?? primarySpec.torqueFtLb ?? "-"}
                 <span className="ml-2 text-base font-bold tracking-normal text-white/45">
                   ft-lb
                 </span>
               </p>
-              {primarySpec.torqueNm !== null ? (
+              {primarySpec.range || primarySpec.torqueNm !== null ? (
                 <p className="mt-2 text-sm font-semibold text-white/50">
-                  {primarySpec.torqueNm} Nm
+                  {primarySpec.range?.nm ?? primarySpec.torqueNm} Nm
                 </p>
+              ) : null}
+              {primarySpec.range ? (
+                <p className="mt-2 text-sm text-white/60">{primarySpec.range.scope}</p>
               ) : null}
             </div>
           ) : null}
@@ -195,14 +200,14 @@ export default async function TorqueSeoPage({ params }: PageParams) {
 
                   <div className="mt-6 border-y border-white/10 py-5">
                     <p className="text-4xl font-black tracking-[-0.04em]">
-                      {spec.torqueFtLb ?? "-"}
+                      {spec.range?.ftLb ?? spec.torqueFtLb ?? "-"}
                       <span className="ml-2 text-base font-bold tracking-normal text-white/40">
                         ft-lb
                       </span>
                     </p>
-                    {spec.torqueNm !== null ? (
+                    {spec.range || spec.torqueNm !== null ? (
                       <p className="mt-2 text-sm font-semibold text-white/40">
-                        {spec.torqueNm} Nm
+                        {spec.range?.nm ?? spec.torqueNm} Nm
                       </p>
                     ) : null}
                     {spec.angleDegrees !== null ? (
@@ -212,6 +217,9 @@ export default async function TorqueSeoPage({ params }: PageParams) {
                     ) : null}
                   </div>
 
+                  {spec.range ? (
+                    <p className="mt-5 text-sm text-white/60">{spec.range.scope}</p>
+                  ) : null}
                   {spec.notes ? (
                     <p className="mt-5 text-sm leading-6 text-white/50">{spec.notes}</p>
                   ) : null}
@@ -241,7 +249,15 @@ export default async function TorqueSeoPage({ params }: PageParams) {
                         {spec.sourceNote}
                       </p>
                     ) : null}
-                    {sourceUrlAvailable ? (
+                    {spec.range ? (
+                      <div className="mt-4 flex flex-wrap gap-4">
+                        {spec.range.sources.map(({ label, url }) => (
+                          <a key={url} href={url} target="_blank" rel="noreferrer" className="text-xs font-bold text-red-400 hover:text-red-300">
+                            {label}
+                          </a>
+                        ))}
+                      </div>
+                    ) : sourceUrlAvailable ? (
                       <a
                         href={spec.sourceUrl!}
                         target="_blank"
