@@ -250,12 +250,19 @@ export default function GarageClient() {
   return <main className="min-h-[calc(100vh-4rem)] bg-[radial-gradient(ellipse_at_top_right,#43222280,transparent_48%)] bg-[#090a0c] px-5 py-9 text-white sm:px-8 sm:py-14">
     <div className="mx-auto max-w-3xl">
       {edit && <button type="button" className="mb-5 text-sm text-white/70 hover:text-white" disabled={busy} onClick={()=>{setEdit(null);setMessage("");}}>← My Garage</button>}
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div><p className={tags+" text-red-400"}>{edit ? "Your vehicle" : "Your private workspace"}</p>
+      <header className={edit
+        ? "mb-6 flex flex-wrap items-start justify-between gap-4"
+        : "relative mb-6 isolate grid min-h-[15rem] gap-4 overflow-hidden rounded-2xl border border-white/15 bg-[#08080b] px-5 py-6 sm:min-h-[16rem] sm:grid-cols-[1fr_auto] sm:items-start sm:px-8 sm:py-7"}>
+        {!edit && <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute inset-y-0 right-0 w-full bg-[url('/garage/rim-lit-header.png')] bg-contain bg-right-bottom bg-no-repeat opacity-50 sm:w-[78%] sm:bg-right sm:opacity-95" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#08080b] via-[#08080b]/65 to-transparent" />
+        </div>}
+        <div><p className={tags+" "+(edit?"text-red-400":"text-[#ff9d73]")}>{edit ? "Your vehicle" : "Offset Lab / My Garage"}</p>
           <h1 ref={formHeading} tabIndex={-1} className="scroll-mt-24 my-2 text-5xl font-black tracking-[-0.065em] sm:text-6xl">{edit ? edit.id ? "Edit vehicle" : "Add a vehicle" : "My Garage"}</h1>
-          <p className="max-w-lg text-sm leading-relaxed text-white/65">{edit ? "Save the car first. You can add the wheel setup any time." : "Save your cars, keep your wheel specs handy, and compare what fits next."}</p>
+          <p className="max-w-xs text-sm leading-relaxed text-white/75">{edit ? "Save the car first. You can add the wheel setup any time." : "Your vehicles and wheel setups, all in one place."}</p>
+          {ready && userId && profile && !showProfile && !edit && <button type="button" onClick={()=>start()} disabled={loading} className={primary+" mt-5"}>＋ Add Vehicle</button>}
         </div>
-        {userId && !edit && <div className="flex flex-wrap gap-2">{profile && !showProfile && <button type="button" className={secondary} onClick={()=>{setName(profile.full_name);setUpdates(profile.email_updates);setSaved("");setMessage("");setShowProfile(true);}}>Account settings</button>}<button type="button" onClick={signOut} disabled={busy} className={secondary}>Sign out</button></div>}
+        {userId && !edit && <div className="flex flex-wrap gap-2 sm:justify-end">{profile && !showProfile && <button type="button" className={secondary+" bg-black/65"} onClick={()=>{setName(profile.full_name);setUpdates(profile.email_updates);setSaved("");setMessage("");setShowProfile(true);}}>Account settings</button>}<button type="button" onClick={signOut} disabled={busy} className={secondary+" bg-black/65"}>Sign out</button></div>}
       </header>
       {message && <p role="alert" className="mb-4 rounded-lg border border-red-400/40 bg-red-950/50 p-3 text-sm text-red-100">{message}</p>}
       {saved && <p role="status" className="mb-4 text-sm text-green-300">{saved}</p>}
@@ -319,7 +326,6 @@ export default function GarageClient() {
           <button className={primary+" w-full"} disabled={catalogState === "loading"}>{busy ? "Saving…" : "Save vehicle"}</button>
         </fieldset>
       </form> : <>
-        <button type="button" onClick={()=>start()} disabled={loading} className={primary+" mb-6 w-full sm:w-auto"}>＋ Add Vehicle</button>
         {offerDraft && <div className={panel+" mb-5 flex flex-wrap items-center justify-between gap-3"}><p className="text-sm text-white/70">A setup from Compare is ready to save.</p><div className="flex gap-2"><button type="button" className={secondary} onClick={()=>start({...emptyVehicle,...readCompareDraft()})}>Review setup</button><button type="button" className={secondary} onClick={()=>{clearCompareDraft();setOfferDraft(false);}}>Dismiss</button></div></div>}
         <h2 className={tags+" mb-3 text-white/60"}>Your vehicles {!loading && <span className="ml-2 text-white/45">{vehicles.length} saved</span>}</h2>
         {loading ? <p role="status">Loading vehicles…</p> : !vehicles.length && !message ? <div className={panel}><p className="text-sm text-white/70">No vehicles are showing in this garage.</p>{accountEmail && <p className="mt-1 break-all text-xs text-white/60">Signed in as {accountEmail}</p>}<button type="button" className={secondary+" mt-3"} onClick={()=>{setMessage("");setLoading(true);setRefresh(n=>n+1);}}>Reload vehicles</button></div> : null}
