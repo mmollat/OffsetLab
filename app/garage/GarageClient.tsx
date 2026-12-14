@@ -360,36 +360,13 @@ function VehicleSilhouette() {
     <svg
       aria-hidden="true"
       focusable="false"
-      className="h-auto w-24 shrink-0 text-slate-300 sm:w-40"
-      viewBox="0 0 224 78"
-      fill="none"
+      className="h-auto w-24 shrink-0 text-slate-400 sm:w-40"
+      viewBox="40 60 505 155"
     >
-      <path d="M14 68h196" stroke="currentColor" strokeOpacity=".18" strokeLinecap="round" />
       <path
-        d="M11 55c-1-7 0-13 7-16l30-8 26-17c10-6 25-7 39-6 15 1 27 6 39 15l12 9 30 5c12 2 17 6 19 14l1 9-19 1c-1-12-9-20-20-20-12 0-20 8-21 20H70c-1-12-9-20-20-20s-19 8-20 20l-12-1c-4 0-6-2-7-5Z"
         fill="currentColor"
-        fillOpacity=".15"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
+        d="M55 102c19-1 37 2 53 1l81-25c39-11 75-13 111-10 28 2 46 16 90 41 38-1 69 1 89 9 16 7 36 18 56 27l-1 38c0 4-2 6-7 7l-53 3 1-9c-6 14-18 24-34 24-16 0-29-10-35-25l-1 10H170l1-9c-6 15-19 24-35 24-14 0-27-10-34-24v9l-42-7c-3-1-5-3-6-6l-7-19c-2-7 0-12 4-18 5-8 9-16 10-23 0-5-6-9-8-14-1-2 0-3 2-4Z"
       />
-      <path
-        d="m57 31 21-14c9-5 21-6 35-5 14 1 25 6 36 14l9 7-101-2Z"
-        fill="#141821"
-        stroke="currentColor"
-        strokeOpacity=".64"
-        strokeWidth="1.35"
-        strokeLinejoin="round"
-      />
-      <path d="m106 13 6 19m-2 3 2 18m-36-4 72 1" stroke="currentColor" strokeOpacity=".36" strokeWidth="1.25" strokeLinecap="round" />
-      <path d="m18 42 12-2m167 2 10 4" stroke="currentColor" strokeOpacity=".92" strokeWidth="2.1" strokeLinecap="round" />
-      {[50, 175].map((cx) => (
-        <g key={cx}>
-          <circle cx={cx} cy="59" r="14" fill="#141821" stroke="currentColor" strokeWidth="1.7" />
-          <circle cx={cx} cy="59" r="8" stroke="currentColor" strokeOpacity=".62" strokeWidth="1.25" />
-          <path d={`M${cx} 53v12m-5-9 10 6m0-6-10 6`} stroke="currentColor" strokeOpacity=".5" strokeWidth="1.15" strokeLinecap="round" />
-        </g>
-      ))}
     </svg>
   );
 }
