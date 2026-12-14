@@ -213,7 +213,7 @@ export default function GarageClient() {
     if (catalogState === "unavailable" || (value && !options.some(([k]) => k === value))) {
       return <Label name={label}><input required maxLength={key === "trim" ? 120 : 100} className={field} value={value} onChange={(e)=>change(key,e.target.value)} /></Label>;
     }
-    return <Label name={label}><select required className={field} disabled={disabled || catalogState === "loading"} value={value} onChange={(e)=>change(key,e.target.value)}><option value="">Select {label.toLowerCase()}</option>{options.map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></Label>;
+    return <Label name={label}><select required aria-label={label} className={field} disabled={disabled || catalogState === "loading"} value={value} onChange={(e)=>change(key,e.target.value)}><option value="">Select {label.toLowerCase()}</option>{options.map(([id,label])=><option value={id} key={id}>{label}</option>)}</select></Label>;
   }
 
   return <main className="min-h-[calc(100vh-4rem)] bg-[radial-gradient(ellipse_at_top_right,#43222280,transparent_48%)] bg-[#090a0c] px-5 py-9 text-white sm:px-8 sm:py-14">
