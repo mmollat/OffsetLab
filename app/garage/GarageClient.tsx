@@ -333,7 +333,7 @@ export default function GarageClient() {
                 <h3 className="mt-1 break-words text-2xl font-black tracking-tight">{car.nickname || modelLabel}</h3>
                 <p className="text-sm text-white/60">{car.nickname ? modelLabel+" · " : ""}{trimLabel}</p>
               </div>
-              <VehicleSilhouette make={car.make} model={modelLabel} />
+              <VehicleSilhouette />
             </div>
             <div className="my-3 grid grid-cols-2 gap-3 border-t border-white/15 pt-3 text-sm">
               {[["Front",car.front,car.front_tire],["Rear",car.rear,car.rear_tire]].map(([label,wheel,tire])=><div key={label}><div className={tags+" text-white/55"}>{label}</div><strong className="mt-1 block break-words">{wheel||"Not added yet"}</strong>{tire&&<span className="break-words text-xs text-white/60">{tire}</span>}</div>)}
@@ -355,21 +355,43 @@ export default function GarageClient() {
   </main>;
 }
 
-function VehicleSilhouette({ make, model }: { make: string; model: string }) {
-  const truck = /4\s*runner/i.test(model);
-  const model3 = /^tesla$/i.test(make) && /model\s*3/i.test(model);
-  const body = truck
-    ? "M4 31V17L17 12 30 7H76l15 12 22 4 7 5v8h-15l-4-9H88l-5 9H43l-4-9H25l-4 9H5Z"
-    : model3
-    ? "M3 29 12 22 34 17 49 9Q64 5 80 10L98 19 112 23 120 29 120 34 110 35H98l-5-7H81l-4 7H43l-4-7H27l-5 7H6z"
-    : "M5 27 16 21 34 19 44 12h36l13 10 20 3 6 5v6h-13l-4-8H85l-4 8H42l-4-8H23l-4 8H5z";
-  const window = truck ? "m19 15 14-7h42l13 11H16Z" : model3 ? "m36 18 15-8q15-4 28 1l14 8Z" : "m39 19 7-6h33l9 8Z";
-  return <svg aria-hidden="true" className="h-10 w-[88px] shrink-0 text-slate-400/65 sm:w-[118px]" viewBox="0 0 124 45">
-    <path d={body} fill="currentColor" fillOpacity=".25" stroke="currentColor" strokeWidth="1.5" />
-    <path d={window} fill="#121318" stroke="currentColor" strokeWidth="1" />
-    <circle cx={truck ? 32 : 31} cy="35" r="7" fill="#191a20" stroke="currentColor" />
-    <circle cx={truck ? 95 : model3 ? 88 : 93} cy="35" r="7" fill="#191a20" stroke="currentColor" />
-  </svg>;
+function VehicleSilhouette() {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      className="h-auto w-24 shrink-0 text-slate-300 sm:w-40"
+      viewBox="0 0 224 78"
+      fill="none"
+    >
+      <path d="M14 68h196" stroke="currentColor" strokeOpacity=".18" strokeLinecap="round" />
+      <path
+        d="M11 55c-1-7 0-13 7-16l30-8 26-17c10-6 25-7 39-6 15 1 27 6 39 15l12 9 30 5c12 2 17 6 19 14l1 9-19 1c-1-12-9-20-20-20-12 0-20 8-21 20H70c-1-12-9-20-20-20s-19 8-20 20l-12-1c-4 0-6-2-7-5Z"
+        fill="currentColor"
+        fillOpacity=".15"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="m57 31 21-14c9-5 21-6 35-5 14 1 25 6 36 14l9 7-101-2Z"
+        fill="#141821"
+        stroke="currentColor"
+        strokeOpacity=".64"
+        strokeWidth="1.35"
+        strokeLinejoin="round"
+      />
+      <path d="m106 13 6 19m-2 3 2 18m-36-4 72 1" stroke="currentColor" strokeOpacity=".36" strokeWidth="1.25" strokeLinecap="round" />
+      <path d="m18 42 12-2m167 2 10 4" stroke="currentColor" strokeOpacity=".92" strokeWidth="2.1" strokeLinecap="round" />
+      {[50, 175].map((cx) => (
+        <g key={cx}>
+          <circle cx={cx} cy="59" r="14" fill="#141821" stroke="currentColor" strokeWidth="1.7" />
+          <circle cx={cx} cy="59" r="8" stroke="currentColor" strokeOpacity=".62" strokeWidth="1.25" />
+          <path d={`M${cx} 53v12m-5-9 10 6m0-6-10 6`} stroke="currentColor" strokeOpacity=".5" strokeWidth="1.15" strokeLinecap="round" />
+        </g>
+      ))}
+    </svg>
+  );
 }
 
 function Label({ name, children }: { name: string; children: ReactNode }) {
