@@ -42,6 +42,8 @@ export default function GarageClient() {
   const [ready, setReady] = useState(!isSupabaseConfigured);
   const [vehicles, setVehicles] = useState<GarageVehicle[]>([]);
   const [loading, setLoading] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const [accountEmail, setAccountEmail] = useState("");
   const [models, setModels] = useState<VehicleModel[]>([]);
   const [trims, setTrims] = useState<VehicleTrim[]>([]);
   const [catalogState, setCatalogState] = useState<"loading" | "ready" | "unavailable">("loading");
@@ -77,6 +79,7 @@ export default function GarageClient() {
     }
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       setAccount(session?.user.id ?? null);
+      setAccountEmail(session?.user.email ?? "");
       const fullName = session?.user.user_metadata?.full_name;
       suggestedName.current = typeof fullName === "string" ? fullName.trim().slice(0,100) : "";
     });
@@ -93,6 +96,7 @@ export default function GarageClient() {
   useEffect(() => {
     if (!userId) return;
     let live = true;
+    setLoading(true);
     (async () => {
       const { data, error } = await supabase.from("garage_vehicles").select(columns).order("created_at", { ascending: false });
       if (!live || userRef.current !== userId) return;
@@ -101,7 +105,7 @@ export default function GarageClient() {
       setLoading(false);
     })();
     return () => { live = false; };
-  }, [userId]);
+  }, [userId, refresh]);
 
   useEffect(() => {
     if (!userId) return;
@@ -317,10 +321,10 @@ export default function GarageClient() {
           <button className={primary+" w-full"} disabled={catalogState === "loading"}>{busy ? "Saving…" : "Save vehicle"}</button>
         </fieldset>
       </form> : <>
-        <button type="button" onClick={()=>start()} className={primary+" mb-6 w-full sm:w-auto"}>＋ Add Vehicle</button>
+        <button type="button" onClick={()=>start()} disabled={loading} className={primary+" mb-6 w-full sm:w-auto"}>＋ Add Vehicle</button>
         {offerDraft && <div className={panel+" mb-5 flex flex-wrap items-center justify-between gap-3"}><p className="text-sm text-white/70">A setup from Compare is ready to save.</p><div className="flex gap-2"><button type="button" className={secondary} onClick={()=>start({...emptyVehicle,...readCompareDraft()})}>Review setup</button><button type="button" className={secondary} onClick={()=>{clearCompareDraft();setOfferDraft(false);}}>Dismiss</button></div></div>}
-        <h2 className={tags+" mb-3 text-white/60"}>Your vehicles <span className="ml-2 text-white/45">{vehicles.length} saved</span></h2>
-        {loading ? <p role="status">Loading vehicles…</p> : !vehicles.length && !message ? <div className={panel}><p className="text-sm text-white/70">No vehicles yet. Add your first car above.</p></div> : null}
+        <h2 className={tags+" mb-3 text-white/60"}>Your vehicles {!loading && <span className="ml-2 text-white/45">{vehicles.length} saved</span>}</h2>
+        {loading ? <p role="status">Loading vehicles…</p> : !vehicles.length && !message ? <div className={panel}><p className="text-sm text-white/70">No vehicles are showing in this garage.</p>{accountEmail && <p className="mt-1 break-all text-xs text-white/60">Signed in as {accountEmail}</p>}<button type="button" className={secondary+" mt-3"} onClick={()=>{setMessage("");setLoading(true);setRefresh(n=>n+1);}}>Reload vehicles</button></div> : null}
         <div className="grid gap-3">{vehicles.map((car)=>{
           const modelLabel = models.find(m=>m.make===car.make && m.model===car.model)?.display_name ?? car.model;
           const trimLabel = trims.find(t=>t.make===car.make && t.model===car.model && t.trim===car.trim)?.display_name ?? car.trim;
