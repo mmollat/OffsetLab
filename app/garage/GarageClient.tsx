@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import type { Route } from "next";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { getVehicleModels, type VehicleModel } from "../lib/getVehicleModels";
 import { getVehicleTrims, type VehicleTrim } from "../lib/getVehicleTrims";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
-import { hasModel3FactoryChoices } from "../lib/model3Factory";
-import { clearCompareDraft, emptyVehicle, garageWheelDimensions, prepareCalculator, readCompareDraft, type GarageVehicle, type VehicleDraft } from "./garageData";
+import { clearCompareDraft, emptyVehicle, garageWheelDimensions, readCompareDraft, type GarageVehicle, type VehicleDraft } from "./garageData";
 
 const tags = "text-[10px] font-black uppercase tracking-[0.2em]";
 const panel = "rounded-2xl border border-white/15 bg-[#131419] p-4 sm:p-5";
@@ -328,8 +326,6 @@ export default function GarageClient() {
         <div className="grid gap-3">{vehicles.map((car)=>{
           const modelLabel = models.find(m=>m.make===car.make && m.model===car.model)?.display_name ?? car.model;
           const trimLabel = trims.find(t=>t.make===car.make && t.model===car.model && t.trim===car.trim)?.display_name ?? car.trim;
-          const compare = new URLSearchParams({make:car.make,model:car.model,trim:car.trim});
-          if (hasModel3FactoryChoices(car.make,car.model,car.trim) && car.model_year >= 2017) compare.set("factoryGeneration",car.model_year <= 2023 ? "2017-2023" : "2024-plus");
           return <article key={car.id} className={panel+" bg-gradient-to-br from-[#1d1e24] to-[#111216]"}>
             <div className="flex min-h-14 items-center justify-between gap-3">
               <div className="min-w-0">
@@ -343,15 +339,11 @@ export default function GarageClient() {
               {[["Front",car.front,car.front_tire],["Rear",car.rear,car.rear_tire]].map(([label,wheel,tire])=><div key={label}><div className={tags+" text-white/55"}>{label}</div><strong className="mt-1 block break-words">{wheel||"Not added yet"}</strong>{tire&&<span className="break-words text-xs text-white/60">{tire}</span>}</div>)}
             </div>
             <div className="flex flex-wrap gap-2">
-              {([["front",car.front],["rear",car.rear]] as const).filter(([,spec])=>garageWheelDimensions(spec)).map(([axle,spec])=><a key={axle} className={secondary} href="/wheel-offset-calculator#wheel-offset-tool" onClick={(e)=>{if (!prepareCalculator(spec)) {e.preventDefault();setMessage("Couldn’t hand off your wheel. You can enter it directly in the calculator.");}}}>Compare {axle} wheel</a>)}
-              <Link href={("/compare?"+compare) as Route} className={secondary}>Factory Compare</Link>
-              <Link href="/torque" className={secondary}>Torque Hub</Link>
               <button type="button" className={primary} disabled={busy} onClick={()=>{
                 const {id,model_year,...rest}=car;
                 start({ ...rest, model_year:String(model_year) },id);
                 requestAnimationFrame(()=>{wheelArea.current?.scrollIntoView({block:"start"});wheelArea.current?.focus({preventScroll:true});});
-              }}>{car.front||car.rear||car.front_tire||car.rear_tire?"Edit wheel setup":"Add wheel setup"}</button>
-              <button type="button" className={secondary} disabled={busy} onClick={()=>{const {id,model_year,...rest}=car;start({ ...rest, model_year:String(model_year) },id);}}>Edit vehicle</button>
+              }}>Edit</button>
               <button type="button" className={secondary} disabled={busy} onClick={()=>setConfirmRemove(car.id)}>Remove</button>
             </div>
             {confirmRemove === car.id && <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/15 pt-3"><p className="text-sm">Remove this vehicle and its saved setup?</p><button type="button" disabled={busy} onClick={()=>remove(car.id)} className={primary}>Remove vehicle</button><button type="button" disabled={busy} onClick={()=>setConfirmRemove(null)} className={secondary}>Keep it</button></div>}
