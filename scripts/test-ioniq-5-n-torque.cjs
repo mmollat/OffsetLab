@@ -15,7 +15,7 @@ function row(id, slug, fastener, category = "wheels") {
   return {
     id, component: "Wheels", fastener,
     torque_ft_lb: 94, torque_nm: 127, angle_degrees: null,
-    notes: "Old source lists 79-94 lb-ft", warning: null,
+    notes: "Old source lists 79-94 lb-ft", warning: "Old upper bound warning",
     source_name: "Old source", source_url: "https://example.org", source_note: "Old source note",
     source_checked_at: null,
     torque_categories: { name: "Wheels", slug: category },
@@ -68,7 +68,7 @@ Module._load = function(request, parent, isMain) {
   assert.match(html, /2025–2027 U.S. models with factory wheels/);
   assert.match(html, /130–145/);
   assert.match(html, /176–196 Nm/);
-  assert.doesNotMatch(html, /79-94|94 ft-lb|127 Nm|example\.org/);
+  assert.doesNotMatch(html, /79-94|94 ft-lb|127 Nm|Old upper bound|example\.org/);
   for (const year of [2025, 2026, 2027]) assert.ok(html.includes(`/NE1N/${year}/en_US/id017ae1aab85.html`));
   const hub = await require("../app/torque/page").default();
   assert.equal(hub.props.verifiedTorqueLinks.find(({ href }) => href === metadata.alternates.canonical).spec, "130–145 ft-lb / 176–196 Nm");

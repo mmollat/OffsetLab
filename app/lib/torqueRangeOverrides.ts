@@ -4,6 +4,7 @@ const ioniq5NWheelLugRange = {
   ftLb: "130–145",
   nm: "176–196",
   scope: "2025–2027 U.S. models with factory wheels",
+  warning: "This range is for the factory wheels and fasteners. Confirm the exact model-year manual and the applicable specifications if your wheels or hardware are not original.",
   sourceName: "Hyundai Ioniq 5 N U.S. Owner’s Manuals",
   sourceNote: "See Wheel lug nut torque in the Tires and Wheels table for your model year.",
   checkedAt: "2026-12-14T04:26:00Z",

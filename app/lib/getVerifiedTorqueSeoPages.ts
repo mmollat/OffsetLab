@@ -142,7 +142,7 @@ export async function getVerifiedTorqueSeoPages(): Promise<VerifiedTorqueSeoPage
       torqueNm: range ? null : row.torque_nm,
       angleDegrees: range ? null : row.angle_degrees,
       notes: range ? null : row.notes,
-      warning: row.warning,
+      warning: range?.warning ?? row.warning,
       ...(range ? { range } : {}),
       sourceName: range?.sourceName ?? row.source_name,
       sourceUrl: range ? null : row.source_url,

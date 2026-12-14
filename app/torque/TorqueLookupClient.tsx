@@ -361,6 +361,7 @@ export default function TorqueLookupClient({
         torque_nm: null,
         angle_degrees: null,
         notes: null,
+        warning: range.warning,
         source_status: "verified",
         source_name: range.sourceName,
         source_note: range.sourceNote,
