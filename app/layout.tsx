@@ -1,5 +1,6 @@
 import './globals.css'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { Analytics } from '@vercel/analytics/react'
 import SiteNav from './components/SiteNav'
 
@@ -39,6 +40,9 @@ export default function RootLayout({
       <body className="bg-black text-white">
         <SiteNav />
         {children}
+        <footer className="border-t border-white/10 px-6 py-5 text-center text-sm text-white/65">
+          <Link href="/garage/privacy" className="underline underline-offset-4 hover:text-white">My Garage Privacy</Link>
+        </footer>
         <Analytics />
       </body>
     </html>
