@@ -51,7 +51,7 @@ export default function GarageClient() {
   const [edit, setEdit] = useState<{ id?: string; input: VehicleDraft } | null>(null);
   const [offerDraft, setOfferDraft] = useState(false);
   const [wheelParts, setWheelParts] = useState<Record<Axle, WheelParts>>({front:splitWheel(""),rear:splitWheel("")});
-  const wheelArea = useRef<HTMLElement>(null);
+  const formHeading = useRef<HTMLHeadingElement>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const userRef = useRef<string | null>(null);
   const suggestedName = useRef("");
@@ -252,7 +252,7 @@ export default function GarageClient() {
       {edit && <button type="button" className="mb-5 text-sm text-white/70 hover:text-white" disabled={busy} onClick={()=>{setEdit(null);setMessage("");}}>← My Garage</button>}
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div><p className={tags+" text-red-400"}>{edit ? "Your vehicle" : "Your private workspace"}</p>
-          <h1 className="my-2 text-5xl font-black tracking-[-0.065em] sm:text-6xl">{edit ? edit.id ? "Edit vehicle" : "Add a vehicle" : "My Garage"}</h1>
+          <h1 ref={formHeading} tabIndex={-1} className="scroll-mt-24 my-2 text-5xl font-black tracking-[-0.065em] sm:text-6xl">{edit ? edit.id ? "Edit vehicle" : "Add a vehicle" : "My Garage"}</h1>
           <p className="max-w-lg text-sm leading-relaxed text-white/65">{edit ? "Save the car first. You can add the wheel setup any time." : "Save your cars, keep your wheel specs handy, and compare what fits next."}</p>
         </div>
         {userId && !edit && <div className="flex flex-wrap gap-2">{profile && !showProfile && <button type="button" className={secondary} onClick={()=>{setName(profile.full_name);setUpdates(profile.email_updates);setSaved("");setMessage("");setShowProfile(true);}}>Account settings</button>}<button type="button" onClick={signOut} disabled={busy} className={secondary}>Sign out</button></div>}
@@ -286,7 +286,7 @@ export default function GarageClient() {
           {choice("Trim","trim",trimChoices.map(t=>[t.trim,t.display_name??t.trim]),!knownModel)}
           <Label name="Nickname (optional)"><input maxLength={60} className={field} value={input.nickname} onChange={(e)=>change("nickname",e.target.value)} /></Label>
           {catalogState === "loading" && <p role="status" className="text-sm text-white/60">Loading the vehicle catalog…</p>}
-          <section ref={wheelArea} tabIndex={-1} aria-labelledby="wheel-setup" className="space-y-3 scroll-mt-24">
+          <section aria-labelledby="wheel-setup" className="space-y-3 scroll-mt-24">
             <div>
               <h2 id="wheel-setup" className="text-lg font-bold">Wheel &amp; tire setup <span className="text-xs font-normal text-white/55">(optional)</span></h2>
               <p className="text-xs text-white/65">Enter what’s on the car now, or leave these blank and add them later.</p>
@@ -342,7 +342,7 @@ export default function GarageClient() {
               <button type="button" className={primary} disabled={busy} onClick={()=>{
                 const {id,model_year,...rest}=car;
                 start({ ...rest, model_year:String(model_year) },id);
-                requestAnimationFrame(()=>{wheelArea.current?.scrollIntoView({block:"start"});wheelArea.current?.focus({preventScroll:true});});
+                requestAnimationFrame(()=>{formHeading.current?.scrollIntoView({block:"start"});formHeading.current?.focus({preventScroll:true});});
               }}>Edit</button>
               <button type="button" className={secondary} disabled={busy} onClick={()=>setConfirmRemove(car.id)}>Remove</button>
             </div>
