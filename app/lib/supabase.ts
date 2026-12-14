@@ -38,5 +38,5 @@ const missingEnvSupabase = {
 
 export const supabase =
   supabaseUrl && supabaseAnonKey
-    ? createClient(supabaseUrl, supabaseAnonKey)
+    ? createClient(supabaseUrl, supabaseAnonKey, { auth: { flowType: "pkce" } })
     : missingEnvSupabase;
