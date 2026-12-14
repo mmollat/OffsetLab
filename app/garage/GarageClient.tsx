@@ -30,8 +30,6 @@ export default function GarageClient() {
   const [models, setModels] = useState<VehicleModel[]>([]);
   const [trims, setTrims] = useState<VehicleTrim[]>([]);
   const [catalogState, setCatalogState] = useState<"loading" | "ready" | "unavailable">("loading");
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState("");
@@ -40,6 +38,7 @@ export default function GarageClient() {
   const [showSpecs, setShowSpecs] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const userRef = useRef<string | null>(null);
+  const suggestedName = useRef("");
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -62,7 +61,15 @@ export default function GarageClient() {
     }
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       setAccount(session?.user.id ?? null);
+      const fullName = session?.user.user_metadata?.full_name;
+      suggestedName.current = typeof fullName === "string" ? fullName.trim().slice(0,100) : "";
     });
+    const params = new URLSearchParams(window.location.search);
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    if (params.has("error") || fragment.has("error")) {
+      window.history.replaceState(null, "", "/garage");
+      setMessage("Google sign-in didn’t finish. Please try again.");
+    }
     setOfferDraft(Boolean(readCompareDraft()));
     return () => data.subscription.unsubscribe();
   }, []);
@@ -88,7 +95,7 @@ export default function GarageClient() {
       if (error) setMessage("Couldn’t load your account settings. Refresh to try again.");
       else {
         setProfile(data);
-        setName(data?.full_name ?? "");
+        setName(data?.full_name ?? suggestedName.current);
         setUpdates(data?.email_updates ?? false);
       }
     });
@@ -107,18 +114,20 @@ export default function GarageClient() {
     return () => { live = false; };
   }, [userId, catalogState]);
 
-  async function sendLink(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true); setMessage(""); setSent(false);
+  async function signInWithGoogle() {
+    setBusy(true); setMessage("");
     try {
-      const { error } = await supabase.auth.signInWithOtp({
-        email: email.trim(),
-        options: { emailRedirectTo: new URL("/garage", window.location.origin).toString() },
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: new URL("/garage", window.location.origin).toString(),
+          queryParams: { prompt: "select_account" },
+        },
       });
-      if (error) setMessage("Couldn’t send a sign-in link. Check your email address and try again in a minute.");
-      else setSent(true);
+      if (!error) return;
+      setMessage("Couldn’t start Google sign-in. Please try again.");
     } catch { setMessage("Couldn’t connect. Please try again."); }
-    finally { setBusy(false); }
+    setBusy(false);
   }
 
   async function saveProfile(e: FormEvent) {
@@ -197,7 +206,6 @@ export default function GarageClient() {
     try {
       const { error } = await supabase.auth.signOut();
       if (error) setMessage("Couldn’t sign out. Try again.");
-      else { setEmail(""); setSent(false); }
     } catch { setMessage("Couldn’t sign out. Try again."); }
     finally { setBusy(false); }
   }
@@ -230,14 +238,12 @@ export default function GarageClient() {
       {saved && <p role="status" className="mb-4 text-sm text-green-300">{saved}</p>}
       {!ready ? <p role="status">Opening your garage…</p> :
        !isSupabaseConfigured ? <p role="status">Garage sign-in is unavailable in this environment.</p> :
-       !userId ? <form onSubmit={sendLink} className={panel+" max-w-lg space-y-3"}>
+       !userId ? <div className={panel+" max-w-lg space-y-3"}>
         <h2 className="text-xl font-bold">Sign in or create an account</h2>
-        <p className="text-sm text-white/65">We’ll email you a sign-in link. No password needed.</p>
-        <Label name="Email"><input autoComplete="email" type="email" required value={email} onChange={e=>{setEmail(e.target.value);setSent(false);}} className={field} /></Label>
-        <button disabled={busy} className={primary}>{busy ? "Sending…" : "Email me a sign-in link"}</button>
-        {sent && <p role="status" className="text-sm text-green-300">Check your inbox. Open the link in this browser to keep your Compare selection.</p>}
-        <p className="text-xs text-white/65">New accounts also require your name. <Link href="/garage/privacy" className="underline">Garage privacy</Link></p>
-      </form> : profile === undefined ? (!message && <p role="status">Loading account settings…</p>) : (!profile || showProfile) ?
+        <p className="text-sm text-white/65">Use your Google account to open your private garage. No separate password needed.</p>
+        <button type="button" disabled={busy} onClick={signInWithGoogle} className={primary}>{busy ? "Opening Google…" : "Continue with Google"}</button>
+        <p className="text-xs text-white/65">Your name and verified email are required. <Link href="/garage/privacy" className="underline">Garage privacy</Link></p>
+      </div> : profile === undefined ? (!message && <p role="status">Loading account settings…</p>) : (!profile || showProfile) ?
       <form onSubmit={saveProfile} className={panel+" max-w-lg space-y-4"}>
         <h2 className="text-xl font-bold">{profile ? "Account settings" : "Finish setting up your account"}</h2>
         <Label name="Name"><input autoComplete="name" maxLength={100} required className={field} value={name} onChange={(e)=>setName(e.target.value)} /></Label>
