@@ -1,6 +1,7 @@
 import { isIP } from "node:net";
 import { Pool } from "pg";
 import { createIntake } from "../../lib/feedback/intake.mjs";
+import { makeEnvelope } from "../../lib/feedback/report-envelope.mjs";
 import { bindFeedbackStore } from "../../lib/feedback/pg-store.mjs";
 
 export const runtime = "nodejs";
@@ -34,10 +35,16 @@ export async function POST(request: Request) {
       db.searchParams.delete("sslmode");
       const pool=new Pool({connectionString:db.toString(),ssl:preview?{ca,rejectUnauthorized:true}:undefined,max:2,connectionTimeoutMillis:3500,idleTimeoutMillis:10000,query_timeout:4500});
       pool.on("error",()=>{ /* Frontend receives only a generic failure. */ });
-      const submit=bindFeedbackStore(pool);
+      const encryptionKey=process.env.ISSUE_REPORTS_ENVELOPE_KEY;
+      const fingerprintKey=process.env.ISSUE_REPORTS_FINGERPRINT_KEY;
+      if(preview && (![encryptionKey,fingerprintKey].every(k=>k && /^[0-9a-f]{64}$/i.test(k)) ||
+          [encryptionKey,fingerprintKey].includes(rateKey))) return disabled();
+      const seal=preview ? makeEnvelope({encryptionKey:Buffer.from(encryptionKey!,"hex"),
+        idempotencyKey:Buffer.from(fingerprintKey!,"hex"),keyId:"preview-1"}) : null;
+      const submit=bindFeedbackStore(pool,{sealed:!!seal});
       handler=createIntake({rateSecret:Buffer.from(rateKey,"hex"),
         submit:(id,bucket,payload)=> preview && !payload.note.startsWith("HOSTED-QA ONLY:")
-          ? {outcome:"invalid"} : submit(id,bucket,payload),
+          ? {outcome:"invalid"} : submit(id,bucket,seal ? seal(id,payload) : payload),
         trustedBucketSubject: req=>{
           if(local) return "local-simulator";
           const address=req.headers.get("x-vercel-forwarded-for");
