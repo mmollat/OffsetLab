@@ -1,0 +1,10 @@
+export function bindFeedbackStore(pool) {
+  return async function submit(id, bucket, payload) {
+    const {rows}=await pool.query(
+      "select outcome, receipt from offset_feedback.submit($1::uuid, $2::bytea, $3::jsonb)",
+      [id,bucket,JSON.stringify(payload)]
+    );
+    if(rows.length!==1) throw new Error("invalid store result");
+    return rows[0];
+  };
+}
