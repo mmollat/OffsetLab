@@ -1,7 +1,7 @@
 import { factoryTireLabel } from "./factoryTires";
-import { modelSlug } from "../data/fitment";
+import { modelSlug, type TrimData } from "../data/fitment";
 import { getFitmentData } from "./getFitmentData";
-import { getVehicleModels } from "./getVehicleModels";
+import { getVehicleModels, type VehicleModel } from "./getVehicleModels";
 import { isSupabaseConfigured } from "./supabase";
 
 export type FitmentSeoPreset = {
@@ -48,60 +48,72 @@ function formatUrlPath(makeSlug: string, modelSlugValue: string) {
   return `/fitment/${makeSlug}/${modelSlugValue}`;
 }
 
+function toFitmentSeoPage(vehicle: VehicleModel, trims: TrimData[]): FitmentSeoPage {
+  const makeSlug = modelSlug(vehicle.make);
+  const modelSlugValue = modelSlug(vehicle.display_name ?? vehicle.model);
+  const pageTrims = trims.map((trim) => ({
+    trim: trim.trim,
+    baselineFront: trim.baseline.front,
+    baselineRear: trim.baseline.rear,
+    baselineNote: trim.baseline.note,
+    baselineVerified: trim.baseline.verified === true,
+    baselineTire: factoryTireLabel(trim.baseline.frontTire, trim.baseline.rearTire),
+    boltPattern: trim.baseline.boltPattern,
+    centerBore: trim.baseline.centerBore,
+    presets: Object.entries(trim.presets).map(([style, preset]) => ({
+      style,
+      label: styleLabels[style] ?? style,
+      front: preset.front,
+      rear: preset.rear,
+      frontTire: preset.frontTire,
+      rearTire: preset.rearTire,
+      verdict: preset.verdict,
+      risk: preset.risk,
+    })),
+  }));
+
+  return {
+    key: `${makeSlug}/${modelSlugValue}`,
+    makeSlug,
+    makeName: vehicle.make,
+    modelSlug: modelSlugValue,
+    modelKey: vehicle.model,
+    modelName: vehicle.display_name ?? vehicle.model,
+    urlPath: formatUrlPath(makeSlug, modelSlugValue),
+    trims: pageTrims,
+  };
+}
+
 export async function getFitmentSeoPages(): Promise<FitmentSeoPage[]> {
   if (!isSupabaseConfigured) return [];
 
   const [vehicleModels, fitmentData] = await Promise.all([
     getVehicleModels(),
-    getFitmentData(),
+    getFitmentData(undefined, { includeVariants: false }),
   ]);
 
   return vehicleModels
-    .map((vehicle) => {
-      const trims = fitmentData[vehicle.model] ?? [];
-      const makeSlug = modelSlug(vehicle.make);
-      const modelSlugValue = modelSlug(vehicle.display_name ?? vehicle.model);
-      const pageTrims = trims.map((trim) => ({
-        trim: trim.trim,
-        baselineFront: trim.baseline.front,
-        baselineRear: trim.baseline.rear,
-        baselineNote: trim.baseline.note,
-        baselineVerified: trim.baseline.verified === true,
-        baselineTire: factoryTireLabel(trim.baseline.frontTire, trim.baseline.rearTire),
-        boltPattern: trim.baseline.boltPattern,
-        centerBore: trim.baseline.centerBore,
-        presets: Object.entries(trim.presets).map(([style, preset]) => ({
-          style,
-          label: styleLabels[style] ?? style,
-          front: preset.front,
-          rear: preset.rear,
-          frontTire: preset.frontTire,
-          rearTire: preset.rearTire,
-          verdict: preset.verdict,
-          risk: preset.risk,
-        })),
-      }));
-
-      return {
-        key: `${makeSlug}/${modelSlugValue}`,
-        makeSlug,
-        makeName: vehicle.make,
-        modelSlug: modelSlugValue,
-        modelKey: vehicle.model,
-        modelName: vehicle.display_name ?? vehicle.model,
-        urlPath: formatUrlPath(makeSlug, modelSlugValue),
-        trims: pageTrims,
-      };
-    })
+    .map((vehicle) => toFitmentSeoPage(vehicle, fitmentData[vehicle.model] ?? []))
     .filter((page) => page.trims.length > 0)
     .sort((a, b) => `${a.makeName} ${a.modelName}`.localeCompare(`${b.makeName} ${b.modelName}`));
 }
 
 export async function getFitmentSeoPage(makeSlug: string, modelSlugValue: string) {
-  const pages = await getFitmentSeoPages();
+  if (!isSupabaseConfigured) return null;
 
-  return (
-    pages.find((page) => page.makeSlug === makeSlug && page.modelSlug === modelSlugValue) ??
-    null
+  const vehicles = await getVehicleModels({ throwOnError: true });
+  const vehicle = vehicles.find(
+    (candidate) =>
+      modelSlug(candidate.make) === makeSlug &&
+      modelSlug(candidate.display_name ?? candidate.model) === modelSlugValue
   );
+  if (!vehicle) return null;
+
+  // A guide's metadata and page need only its own manufacturer/model data.
+  const data = await getFitmentData(
+    { make: vehicle.make, model: vehicle.model },
+    { includeVariants: false }
+  );
+  const trims = data[vehicle.model] ?? [];
+  return trims.length ? toFitmentSeoPage(vehicle, trims) : null;
 }

@@ -70,6 +70,8 @@ type FactoryBaselineRow = {
   year_end?: number | null;
 };
 
+type FitmentScope = { make: string; model: string };
+
 function getBaselineKey(row: Pick<FitmentRow, "make" | "model" | "trim">) {
   return [row.make, row.model, row.trim].join("::");
 }
@@ -112,11 +114,13 @@ function getVariantKey(row: Pick<FitmentVariantRow, "make" | "model" | "trim" | 
   return [row.make, row.model, row.trim, row.style].join("::");
 }
 
-async function getFitmentVariants() {
-  const { data, error } = await supabase
+async function getFitmentVariants(scope?: FitmentScope) {
+  let query = supabase
     .from("fitment_preset_variants")
     .select("make,model,trim,style,goal,configuration,front,rear,front_tire,rear_tire,note,active")
     .eq("active", true);
+  if (scope) query = query.eq("make", scope.make).eq("model", scope.model);
+  const { data, error } = await query;
 
   if (error || !data) {
     const message = error?.message ?? "";
@@ -152,15 +156,18 @@ async function getFitmentVariants() {
   }, new Map<string, FitmentVariant[]>());
 }
 
-async function getFactoryBaselines() {
-  const { data, error } = await supabase
+async function getFactoryBaselines(scope?: FitmentScope) {
+  let query = supabase
     .from("fitment_factory_baselines")
     .select("*")
     .eq("active", true)
     .eq("is_default", true)
     .eq("source_status", "verified");
+  if (scope) query = query.eq("make", scope.make).eq("model", scope.model);
+  const { data, error } = await query;
 
   if (error || !data) {
+    if (scope) throw new Error("Unable to load the guide factory baseline.");
     const message = error?.message ?? "";
 
     if (message.includes("fitment_factory_baselines")) {
@@ -178,18 +185,25 @@ async function getFactoryBaselines() {
   }, new Map<string, FactoryBaselineRow>());
 }
 
-export async function getFitmentData(): Promise<Record<ModelKey, TrimData[]>> {
+export async function getFitmentData(
+  scope?: FitmentScope,
+  { includeVariants = true } = {}
+): Promise<Record<ModelKey, TrimData[]>> {
   const pageSize = 1000;
   let from = 0;
   let allRows: FitmentRow[] = [];
-  const factoryBaselineMap = await getFactoryBaselines();
-  const variantMap = await getFitmentVariants();
+  const [factoryBaselineMap, variantMap] = await Promise.all([
+    getFactoryBaselines(scope),
+    includeVariants ? getFitmentVariants(scope) : new Map<string, FitmentVariant[]>(),
+  ]);
 
   while (true) {
-    const { data, error } = await supabase
+    let query = supabase
       .from("fitment_presets")
       .select("*")
-      .eq("active", true)
+      .eq("active", true);
+    if (scope) query = query.eq("make", scope.make).eq("model", scope.model);
+    const { data, error } = await query
       .order("make", { ascending: true })
       .order("model", { ascending: true })
       .order("trim", { ascending: true })
@@ -197,6 +211,7 @@ export async function getFitmentData(): Promise<Record<ModelKey, TrimData[]>> {
       .range(from, from + pageSize - 1);
 
     if (error || !data) {
+      if (scope) throw new Error("Unable to load the guide fitment presets.");
       console.error("Error loading fitment data:", error);
       return {};
     }

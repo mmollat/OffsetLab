@@ -6,10 +6,7 @@ import { bmwXDriveFitmentWarnings } from "../../../lib/bmwFitmentWarnings";
 import F90OwnerFitment from "../../../components/F90OwnerFitment";
 import { f90Factory20, f90GuidePath, f90StylingCaveat, isF90StylingExample } from "../../../lib/f90FitmentEditorial";
 import { modelSlug } from "../../../data/fitment";
-import {
-  getFitmentSeoPage,
-  getFitmentSeoPages,
-} from "../../../lib/getFitmentSeoPages";
+import { getFitmentSeoPage } from "../../../lib/getFitmentSeoPages";
 
 const siteUrl = "https://offset-lab.com";
 
@@ -26,13 +23,9 @@ function getPrimaryPreset(page: Awaited<ReturnType<typeof getFitmentSeoPage>>) {
   return page?.trims[0]?.presets.find((preset) => preset.style === "flush") ?? page?.trims[0]?.presets[0] ?? null;
 }
 
-export async function generateStaticParams() {
-  const pages = await getFitmentSeoPages();
-
-  return pages.map((page) => ({
-    make: page.makeSlug,
-    model: page.modelSlug,
-  }));
+// Build guide pages on first visit, then use the existing daily revalidation.
+export function generateStaticParams() {
+  return [];
 }
 
 export async function generateMetadata({ params }: PageParams): Promise<Metadata> {
