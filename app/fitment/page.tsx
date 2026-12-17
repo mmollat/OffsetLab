@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import StartNewToolButton, { resetToolLocation } from "../components/StartNewToolButton";
 import FactoryGenerationSelect from "../components/FactoryGenerationSelect";
 import { useFactoryGeneration } from "../hooks/useFactoryGeneration";
-import { hasModel3FactoryChoices, model3FactoryBaseline, model3ConfigurationHint, type FactoryGeneration } from "../lib/model3Factory";
+import { DEFAULT_FACTORY_GENERATION, hasModel3FactoryChoices, model3FactoryBaseline, model3ConfigurationHint, type FactoryGeneration } from "../lib/model3Factory";
 import { f90GuidePath, f90StylingCaveat, isF90M5, isF90StylingExample } from "../lib/f90FitmentEditorial";
 import BmwFitmentWarning from "../components/BmwFitmentWarning";
 import { bmwXDriveFitmentWarnings } from "../lib/bmwFitmentWarnings";
@@ -445,6 +446,20 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
     compareHref = `/compare?${params.toString()}`;
   }
 
+  function startNewFitment() {
+    setMake(null);
+    setModel(null);
+    setTrim("");
+    setStyle("flush");
+    setGoal("street");
+    setConfiguration("staggered");
+    setFactoryGeneration(DEFAULT_FACTORY_GENERATION);
+    setCopied(false);
+    setSubmitOpen(false);
+    setApprovedBuilds([]);
+    resetToolLocation("fitment-make");
+  }
+
   function changeFactoryGeneration(next: FactoryGeneration) {
     if (!make || !safeModel || !safeTrim || next === factoryGeneration) return;
     setFactoryGeneration(next);
@@ -482,6 +497,8 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
             <div className="grid gap-px overflow-hidden rounded-t-xl border border-b-0 border-white/12 bg-white/10 shadow-2xl shadow-black/50 backdrop-blur-xl lg:grid-cols-[1fr_1.4fr_1fr_2.1fr_auto]">
               <Selector label="Make">
                 <select
+                  id="fitment-make"
+                  aria-label="Make"
                   value={make ?? ""}
                   onChange={(event) => {
                     const nextMake = event.target.value as MakeKey;
@@ -563,6 +580,11 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
         </div>
       </section>
 
+      {(make || style !== "flush") && (
+        <div className="mx-auto flex max-w-7xl justify-end px-5 py-3 lg:px-8">
+          <StartNewToolButton onClick={startNewFitment}>Start New Fitment</StartNewToolButton>
+        </div>
+      )}
       {hasRecommendation && hasFactoryChoices && <div className="mx-auto max-w-7xl px-5 py-4"><FactoryGenerationSelect value={factoryGeneration} onChange={changeFactoryGeneration} /></div>}
       {hasRecommendation && baseline?.note && <p className="mx-auto max-w-7xl px-5 py-4 text-sm text-amber-200/80">{baseline.note}</p>}
       {hasRecommendation && hasFactoryChoices && <p className="mx-auto max-w-7xl px-5 pb-4 text-sm text-white/60">Preset stance ratings and the fitment illustration below are general aftermarket guidance, not generation-specific stock deltas. Use Compare against factory for axle-by-axle geometry against your selected stock baseline.</p>}

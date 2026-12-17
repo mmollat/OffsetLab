@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { clearCompareDraft, saveCompareDraft } from "../garage/garageData";
 import { f90GuidePath, f90StylingCaveat, isF90M5, isF90StylingExample } from "../lib/f90FitmentEditorial";
+import StartNewToolButton, { resetToolLocation } from "../components/StartNewToolButton";
 import FactoryGenerationSelect from "../components/FactoryGenerationSelect";
 import { useFactoryGeneration } from "../hooks/useFactoryGeneration";
-import { hasModel3FactoryChoices, model3FactoryBaseline, type FactoryGeneration } from "../lib/model3Factory";
+import { DEFAULT_FACTORY_GENERATION, hasModel3FactoryChoices, model3FactoryBaseline, type FactoryGeneration } from "../lib/model3Factory";
 import BmwFitmentWarning from "../components/BmwFitmentWarning";
 import { bmwXDriveFitmentWarnings } from "../lib/bmwFitmentWarnings";
 import CompareFitmentVisual from "../components/CompareFitmentVisual";
@@ -221,6 +222,17 @@ export default function ComparePage() {
     );
   }
 
+  function startNewCompare() {
+    setMake(null);
+    setModel(null);
+    setTrim("");
+    setStyle("flush");
+    setHandoffSetup(null);
+    setFitmentContext({ goal: "street", configuration: "staggered" });
+    setFactoryGeneration(DEFAULT_FACTORY_GENERATION);
+    resetToolLocation("compare-make");
+  }
+
   function changeFactoryGeneration(next: FactoryGeneration) {
     if (!make || !safeModel || !safeTrim || next === factoryGeneration) return;
     setFactoryGeneration(next);
@@ -281,6 +293,7 @@ export default function ComparePage() {
             <div className="grid gap-3 lg:grid-cols-[0.8fr_1.1fr_1fr_1.35fr_auto] lg:items-end">
               <SelectControl
                 label="Make"
+                id="compare-make"
                 value={make}
                 onChange={handleMakeChange}
               >
@@ -375,6 +388,11 @@ export default function ComparePage() {
                 Compare Setup
               </button>
             </div>
+            {(make || style !== "flush") && (
+              <div className="mt-4 flex justify-end">
+                <StartNewToolButton onClick={startNewCompare}>Start New Compare</StartNewToolButton>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -487,12 +505,14 @@ export default function ComparePage() {
 
 function SelectControl({
   label,
+  id,
   value,
   onChange,
   disabled = false,
   children,
 }: {
   label: string;
+  id?: string;
   value: string | null;
   onChange: (value: string) => void;
   disabled?: boolean;
@@ -504,6 +524,7 @@ function SelectControl({
         {label}
       </span>
       <select
+        id={id}
         value={value ?? ""}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}

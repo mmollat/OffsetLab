@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import StartNewToolButton, { resetToolLocation } from "../components/StartNewToolButton";
 import { useEffect, useMemo, useState } from "react";
 import { ModelKey, modelSlug } from "../data/fitment";
 import { getTorqueRangeOverride, type TorqueRangeOverride } from "../lib/torqueRangeOverrides";
@@ -227,9 +228,10 @@ export default function TorqueLookupClient({
   }, []);
 
   useEffect(() => {
-    if (selectedGeneration && selectedCategory) {
-      fetchSpecs(selectedGeneration, selectedCategory);
-    }
+    if (!selectedGeneration || !selectedCategory) return;
+    const request = new AbortController();
+    void fetchSpecs(selectedGeneration, selectedCategory, request.signal);
+    return () => request.abort();
   }, [selectedGeneration, selectedCategory]);
 
   const makes = useMemo(() => {
@@ -329,7 +331,7 @@ export default function TorqueLookupClient({
     setCategories(data || []);
   }
 
-  async function fetchSpecs(generationId: string, categoryId: string) {
+  async function fetchSpecs(generationId: string, categoryId: string, signal: AbortSignal) {
     setLoadingSpecs(true);
 
     const { data, error } = await supabase
@@ -338,7 +340,10 @@ export default function TorqueLookupClient({
       .eq("generation_id", generationId)
       .eq("category_id", categoryId)
       .order("component", { ascending: true })
-      .order("fastener", { ascending: true });
+      .order("fastener", { ascending: true })
+      .abortSignal(signal);
+
+    if (signal.aborted) return;
 
     if (error) {
       console.error("Error fetching specs:", error);
@@ -379,6 +384,12 @@ export default function TorqueLookupClient({
     setSelectedGeneration("");
     setSelectedCategory("");
     setSpecs([]);
+    setLoadingSpecs(false);
+  }
+
+  function startNewLookup() {
+    handleMakeChange("");
+    resetToolLocation("torque-make");
   }
 
   function handleModelChange(modelId: ModelKey) {
@@ -387,6 +398,8 @@ export default function TorqueLookupClient({
     setSelectedGeneration("");
     setSelectedCategory("");
     setSpecs([]);
+
+    setLoadingSpecs(false);
 
     const nextTrim =
       vehicleTrims.find(
@@ -448,6 +461,7 @@ export default function TorqueLookupClient({
                   Make
                 </span>
                 <select
+                  id="torque-make"
                   value={selectedMake}
                   onChange={(event) => handleMakeChange(event.target.value)}
                   className="h-14 w-full appearance-none rounded-xl border border-white/10 bg-[#111216] px-4 text-sm font-semibold outline-none transition focus:border-red-500/60"
@@ -509,6 +523,7 @@ export default function TorqueLookupClient({
                     setSelectedGeneration(event.target.value);
                     setSelectedCategory("");
                     setSpecs([]);
+                    setLoadingSpecs(false);
                   }}
                   disabled={!torqueMatch || torqueMatch.generations.length === 0}
                   className="h-14 w-full appearance-none rounded-xl border border-white/10 bg-[#111216] px-4 text-sm font-semibold outline-none transition focus:border-red-500/60 disabled:cursor-not-allowed disabled:opacity-40"
@@ -534,6 +549,11 @@ export default function TorqueLookupClient({
               <span>ft-lb and Nm values</span>
               <span>Source and review status on every spec</span>
             </div>
+            {selectedMake && !selectedGeneration && (
+              <div className="mt-4 flex justify-end">
+                <StartNewToolButton onClick={startNewLookup}>Start New Lookup</StartNewToolButton>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -677,6 +697,11 @@ export default function TorqueLookupClient({
           ) : null}
 
           <div id="torque-results" className="scroll-mt-24 pt-10">
+            {selectedGeneration && (
+              <div className="mb-5 flex justify-end">
+                <StartNewToolButton onClick={startNewLookup}>Start New Lookup</StartNewToolButton>
+              </div>
+            )}
             {selectedGeneration && !selectedCategory ? (
               <div className="rounded-[1.5rem] border border-white/10 bg-white/[0.025] p-8 text-white/45">
                 Select a category to view torque specifications.
