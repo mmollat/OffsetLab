@@ -288,7 +288,6 @@ function BuildDetail({
     frontTire: build.frontTire,
     rearTire: build.rearTire,
   });
-  const tunerHref = `/tuner?${params.toString()}`;
   const compareHref = `/compare?${params.toString()}&title=${encodeURIComponent(
     `${build.label} Gallery Setup`
   )}&verdict=${encodeURIComponent(
@@ -390,13 +389,7 @@ function BuildDetail({
               Approved for publication by Offset Lab. Submitted specifications are displayed in a normalized format but are not independently measured. Confirm suspension, alignment, and physical clearances before purchasing.
             </div>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <a
-                href={tunerHref}
-                className="flex min-h-14 items-center justify-center rounded-xl bg-red-600 px-4 text-center text-[10px] font-black uppercase tracking-[0.15em] transition hover:bg-red-500"
-              >
-                Use This Setup in Tuner
-              </a>
+            <div className="mt-6">
               <a
                 href={compareHref}
                 className="flex min-h-14 items-center justify-center rounded-xl border border-white/15 px-4 text-center text-[10px] font-black uppercase tracking-[0.15em] text-white/70 transition hover:border-white/30 hover:text-white"

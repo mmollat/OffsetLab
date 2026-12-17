@@ -424,7 +424,6 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
   const f90StylingExample = isF90M5(make, safeModel) && isF90StylingExample(style);
   const bmwWarning = bmwXDriveFitmentWarnings(make, safeModel, safeTrim, displayedFitment);
   let compareHref = "/compare";
-  let tunerHref = "/tuner";
 
   if (make && safeModel && safeTrim && displayedFitment) {
     const params = new URLSearchParams({
@@ -444,8 +443,6 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
 
     if (hasFactoryChoices) params.set("factoryGeneration", factoryGeneration);
     compareHref = `/compare?${params.toString()}`;
-    params.delete("factoryGeneration");
-    tunerHref = `/tuner?${params.toString()}`;
   }
 
   function changeFactoryGeneration(next: FactoryGeneration) {
@@ -730,9 +727,6 @@ if (!fitmentDb || vehicleModels.length === 0 || vehicleTrims.length === 0) {
 
             <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-col gap-3 text-sm font-bold sm:flex-row sm:gap-6">
-                <a href={tunerHref} className="text-red-400 transition hover:text-red-300">
-                  Fine-tune this setup -&gt;
-                </a>
                 <a href={compareHref} className="text-white/65 transition hover:text-red-400">
                   Compare against factory -&gt;
                 </a>
