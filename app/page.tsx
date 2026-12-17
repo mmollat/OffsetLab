@@ -1,5 +1,6 @@
 import { formatTorqueRange } from "./lib/torqueRangeOverrides";
 import Link from "next/link";
+import Image from "next/image";
 import type { Route } from "next";
 import { FitmentSeoPage, getFitmentSeoPages } from "./lib/getFitmentSeoPages";
 import { getVerifiedTorqueSeoPages, VerifiedTorqueSeoPage } from "./lib/getVerifiedTorqueSeoPages";
@@ -174,13 +175,16 @@ export default async function Home() {
             <div className="mt-5">
               <a
                 href="https://apps.apple.com/us/app/offset-lab/id6847720980"
-                className="inline-flex min-h-11 items-center gap-2.5 rounded-md border border-white/35 bg-black/65 px-4 text-sm font-semibold text-white transition hover:border-white/70 hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                className="inline-flex rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
               >
-                <svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20" fill="none" className="shrink-0">
-                  <rect x="3.25" y="1.25" width="9.5" height="17.5" rx="2" stroke="currentColor" strokeWidth="1.5" />
-                  <path d="M7 16h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-                Download on the App Store
+                <Image
+                  src="/badges/download-on-the-app-store.svg"
+                  alt="Download on the App Store"
+                  width={132}
+                  height={44}
+                  loading="eager"
+                  unoptimized
+                />
               </a>
             </div>
 
