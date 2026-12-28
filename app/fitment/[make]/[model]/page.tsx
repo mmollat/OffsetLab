@@ -10,7 +10,8 @@ import { getFitmentSeoPage } from "../../../lib/getFitmentSeoPages";
 
 const siteUrl = "https://offset-lab.com";
 
-export const revalidate = 86400;
+// Read verified factory baselines when a guide is requested.
+export const dynamic = "force-dynamic";
 
 type PageParams = {
   params: {
@@ -21,11 +22,6 @@ type PageParams = {
 
 function getPrimaryPreset(page: Awaited<ReturnType<typeof getFitmentSeoPage>>) {
   return page?.trims[0]?.presets.find((preset) => preset.style === "flush") ?? page?.trims[0]?.presets[0] ?? null;
-}
-
-// Build guide pages on first visit, then use the existing daily revalidation.
-export function generateStaticParams() {
-  return [];
 }
 
 export async function generateMetadata({ params }: PageParams): Promise<Metadata> {
